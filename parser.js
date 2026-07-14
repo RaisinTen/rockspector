@@ -6,7 +6,7 @@ export function parseWal(text){
     .flatMap(line=>{
 
       const headerMatch=line.match(
-        /^(\d+),(\d+),(\d+),(\d+),PUT\(0\)\s*:/
+        /^(\d+),(\d+),(\d+),(\d+),([A-Z]+)\((\d+)\)\s*:/
       );
 
 
@@ -20,64 +20,113 @@ export function parseWal(text){
 
 
       const sequence=Number(headerMatch[1]);
+      const batchCount=Number(headerMatch[2]);
+      const recordSize=Number(headerMatch[3]);
       const columnFamily=Number(headerMatch[4]);
 
 
-      const body=line.slice(
-        headerMatch[0].length
-      );
+      const firstType=headerMatch[5];
 
 
-      const tokens=body
-        .split(/\s+PUT\(0\)\s*:\s*/)
+      const body =
+        firstType + "(" + headerMatch[6] + ") : " +
+        line.slice(headerMatch[0].length);
+
+
+      /*
+        Split whenever another operation begins:
+
+        PUT(2) :
+        DELETE(2) :
+        MERGE(1) :
+
+      */
+
+      const mutations=body
+        .split(/\s+(?=[A-Z]+\(\d+\)\s*:)/)
         .map(x=>x.trim())
         .filter(Boolean);
 
 
-      const rows=[];
+      return mutations.map(mutation=>{
+
+        const opMatch=mutation.match(
+          /^([A-Z]+)\((\d+)\)\s*:\s*(.*)$/
+        );
 
 
-      for(const token of tokens){
+        if(!opMatch){
 
-        const parts=token
-          .split(/\s*:\s*/);
+          return {
+            sequence,
+            batchCount,
+            recordSize,
+            raw:mutation
+          };
+
+        }
 
 
-        if(parts.length<2)
-          continue;
+        const type=opMatch[1];
+
+        const cf=Number(opMatch[2]);
+
+        const payload=opMatch[3];
+
+
+        const parts=payload.split(
+          /\s*:\s*/
+        );
 
 
         const key=decodeHex(parts[0]);
-        const value=decodeHex(parts[1]);
 
 
-        rows.push({
+        let value=null;
+
+        if(parts.length>1){
+
+          value=decodeHex(
+            parts.slice(1).join(":")
+          );
+
+        }
+
+
+        return {
 
           sequence,
 
-          type:"PUT",
+          batchCount,
 
-          columnFamily,
+          recordSize,
+
+
+          type,
+
+          columnFamily:cf,
 
 
           key:key.text,
+
           keyRaw:key.raw,
 
 
-          value:prettyValue(value.text),
-          valueRaw:value.raw
+          value:value
+            ? prettyValue(value.text)
+            : null,
 
-        });
+          valueRaw:value
+            ? value.raw
+            : null
 
-      }
+        };
 
-
-      return rows;
+      });
 
     });
 
 }
-
 
 
 function prettyValue(s){
