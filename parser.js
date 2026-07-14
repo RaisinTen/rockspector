@@ -3,38 +3,76 @@ export function parseWal(text){
   return text
     .split("\n")
     .filter(Boolean)
-    .map(line=>{
+    .flatMap(line=>{
 
-      const parts=line.split(" : ");
-
-      const header=parts[0];
-
-      const m=header.match(
-        /^(\d+),(\d+),(\d+),(\d+),([A-Z]+)\((\d+)\)/
+      const headerMatch=line.match(
+        /^(\d+),(\d+),(\d+),(\d+),PUT\(0\)\s*:/
       );
 
-      if(!m){
-        return {
+
+      if(!headerMatch){
+
+        return [{
           raw:line
-        };
+        }];
+
       }
 
 
-      const key=decodeHex(parts[1]);
-      const value=decodeHex(parts[2]);
+      const sequence=Number(headerMatch[1]);
+      const columnFamily=Number(headerMatch[4]);
 
 
-      return {
-        sequence:Number(m[1]),
-        type:m[5],
-        columnFamily:Number(m[6]),
+      const body=line.slice(
+        headerMatch[0].length
+      );
 
-        key:key.text,
-        keyRaw:key.raw,
 
-        value:prettyValue(value.text),
-        valueRaw:value.raw,
-      };
+      const tokens=body
+        .split(/\s+PUT\(0\)\s*:\s*/)
+        .map(x=>x.trim())
+        .filter(Boolean);
+
+
+      const rows=[];
+
+
+      for(const token of tokens){
+
+        const parts=token
+          .split(/\s*:\s*/);
+
+
+        if(parts.length<2)
+          continue;
+
+
+        const key=decodeHex(parts[0]);
+        const value=decodeHex(parts[1]);
+
+
+        rows.push({
+
+          sequence,
+
+          type:"PUT",
+
+          columnFamily,
+
+
+          key:key.text,
+          keyRaw:key.raw,
+
+
+          value:prettyValue(value.text),
+          valueRaw:value.raw
+
+        });
+
+      }
+
+
+      return rows;
 
     });
 
