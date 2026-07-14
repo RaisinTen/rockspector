@@ -2,6 +2,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import {spawn} from "node:child_process";
+import {parseWal} from "./parser.js";
 
 const DB=process.argv[2];
 if(!DB) throw Error(`Use: node server.js /path/to/db`);
@@ -141,20 +142,23 @@ async function keys(limit=100){
 }
 
 async function walPreview(name,limit=500){
+
   const out=await ldb([
     "dump_wal",
     `--walfile=${path.join(DB,name)}`,
     "--print_value"
   ],5*1024*1024);
 
-  const lines=out.split("\n");
+
+  const rows=parseWal(out);
 
   return {
     file:name,
-    lines:lines.length,
-    preview:lines.slice(0,limit),
-    truncated:lines.length>limit
+    count:rows.length,
+    rows:rows.slice(0,limit),
+    truncated:rows.length>limit
   };
+
 }
 
 async function sstInfo(name){

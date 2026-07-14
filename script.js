@@ -43,10 +43,16 @@ function card(title,body){
 
 function table(rows){
 
-  if(!rows.length)
+  if(!rows || !rows.length)
     return "<i>Empty</i>";
 
-  const cols=Object.keys(rows[0]);
+  const cols=[
+    ...new Set(
+      rows.flatMap(
+        x=>Object.keys(x)
+      )
+    )
+  ];
 
   let out="<table><tr>";
 
@@ -63,6 +69,7 @@ function table(rows){
       out+=`<td>${esc(r[c]??"")}</td>`;
 
     out+="</tr>";
+
   }
 
   out+="</table>";
@@ -187,19 +194,22 @@ async function loadWal(){
       `
       <div>
         <span class="badge">
-          ${data.lines} lines
+          ${data.count} records
         </span>
 
-        ${data.truncated?
-        `<span class="badge">
-          showing first ${currentWalLimit}
-        </span>`:""}
+        ${
+          data.truncated?
+          `<span class="badge">
+             showing first ${currentWalLimit}
+           </span>`
+          :""
+        }
 
       </div>
 
       <br>
 
-      ${pre(data.preview.join("\n"))}
+      ${table(data.rows)}
 
       ${
         data.truncated?
@@ -209,17 +219,18 @@ async function loadWal(){
             Load more
           </button>
         </div>
-        `:""
+        `
+        :""
       }
       `
     );
 
 
-  const b=$("#moreWal");
+  const more=$("#moreWal");
 
-  if(b){
+  if(more){
 
-    b.onclick=async()=>{
+    more.onclick=async()=>{
 
       currentWalLimit+=500;
 
@@ -228,6 +239,7 @@ async function loadWal(){
     };
 
   }
+
 }
 
 
@@ -282,6 +294,19 @@ async function manifest(){
       "Manifest",
       pre(m)
     );
+}
+
+
+
+function filterWal(rows,type){
+
+  if(!type)
+    return rows;
+
+  return rows.filter(
+    x=>x.type===type
+  );
+
 }
 
 
