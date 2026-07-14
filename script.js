@@ -484,11 +484,89 @@ async function manifest(){
   const m=
     await api("/api/manifest");
 
-  view.innerHTML=
-    card(
-      "Manifest",
-      pre(m)
+
+  let html="";
+
+
+  for(const cf of m.columnFamilies){
+
+
+    html+=card(
+      `Column Family: ${cf.name}`,
+      `
+      <table>
+
+      <tr>
+        <th>ID</th>
+        <td>${cf.id}</td>
+      </tr>
+
+      <tr>
+        <th>Log number</th>
+        <td>${cf.logNumber}</td>
+      </tr>
+
+      <tr>
+        <th>Comparator</th>
+        <td>${esc(cf.comparator)}</td>
+      </tr>
+
+      </table>
+
+
+      <h3>Levels</h3>
+
+      ${
+        cf.levels.map(level=>`
+
+          <h4>
+            Level ${level.level}
+            (${level.files.length} files)
+          </h4>
+
+          ${table(level.files)}
+
+        `).join("")
+      }
+
+
+      ${
+        cf.blobs.length
+        ?
+        `
+        <h3>Blob Files</h3>
+        ${table(cf.blobs)}
+        `
+        :""
+      }
+
+      `
     );
+
+  }
+
+
+  html+=card(
+    "Global",
+    table([
+      {
+        property:"Next file number",
+        value:m.global.nextFileNumber
+      },
+      {
+        property:"Last sequence",
+        value:m.global.lastSequence
+      },
+      {
+        property:"Max column family",
+        value:m.global.maxColumnFamily
+      }
+    ])
+  );
+
+
+  view.innerHTML=html;
+
 }
 
 

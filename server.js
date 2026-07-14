@@ -6,7 +6,8 @@ import {
  parseWal,
  parseSstProperties,
  parseSstEntries,
- parseScan
+ parseScan,
+ parseManifest
 } from "./parser.js";
 
 const DB=process.argv[2];
@@ -340,8 +341,11 @@ try{
     );
   }
 
-  if(u.pathname==="/api/manifest")
-    return json(res,await manifest());
+  if(u.pathname==="/api/manifest") {
+    const manifestData = await manifest()
+    const parsedManifestData = parseManifest(manifestData)
+    return json(res,parsedManifestData);
+  }
 
   if(u.pathname.startsWith("/api/sst/") && u.pathname.endsWith("/entries")){
 
