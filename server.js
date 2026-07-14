@@ -204,7 +204,10 @@ async function keys(
   );
 
 
-  return parseScan(out);
+  return {
+    columnFamily:cf,
+    entries:parseScan(out)
+  };
 
 }
 

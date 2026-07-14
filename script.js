@@ -181,8 +181,8 @@ async function keys(){
 
   view.innerHTML=
     card(
-      `First ${limit} keys`,
-      table(k)
+      `First ${limit} keys (${k.columnFamily})`,
+      table(k.entries)
     );
 }
 

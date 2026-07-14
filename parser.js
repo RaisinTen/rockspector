@@ -19,8 +19,10 @@ export function parseWal(text){
         };
       }
 
+
       const key=decodeHex(parts[1]);
       const value=decodeHex(parts[2]);
+
 
       return {
         sequence:Number(m[1]),
@@ -33,6 +35,7 @@ export function parseWal(text){
         value:prettyValue(value.text),
         valueRaw:value.raw,
       };
+
     });
 
 }
@@ -47,11 +50,13 @@ function prettyValue(s){
       null,
       2
     );
-  }catch{
+  }
+  catch{
     return s;
   }
 
 }
+
 
 
 function decodeHex(v){
@@ -62,6 +67,7 @@ function decodeHex(v){
       raw:""
     };
 
+
   if(!v.startsWith("0x"))
     return {
       text:v,
@@ -70,6 +76,7 @@ function decodeHex(v){
 
 
   const raw=v;
+
 
   const buf=Buffer.from(
     v.slice(2),
@@ -98,9 +105,11 @@ function decodeHex(v){
 }
 
 
+
 export function parseSstProperties(text){
 
   const out={};
+
 
   for(const line of text.split("\n")){
 
@@ -156,6 +165,8 @@ export function parseSstProperties(text){
 
 }
 
+
+
 export function parseSstEntries(text){
 
   return text
@@ -165,11 +176,18 @@ export function parseSstEntries(text){
 
       const parts=line.split("=>");
 
+
       const left=parts[0].trim();
-      const right=parts.slice(1).join("=>").trim();
+
+      const right=parts
+        .slice(1)
+        .join("=>")
+        .trim();
+
 
       const seq=
         left.match(/seq:(\d+)/)?.[1];
+
 
       const type=
         left.match(/type:(\d+)/)?.[1];
@@ -177,8 +195,8 @@ export function parseSstEntries(text){
 
       const key=
         left
-        .replace(/seq:\d+,\s*type:\d+/,"")
-        .trim();
+          .replace(/seq:\d+,\s*type:\d+/,"")
+          .trim();
 
 
       return {
@@ -192,6 +210,8 @@ export function parseSstEntries(text){
 
 }
 
+
+
 export function parseScan(text){
 
   return text
@@ -201,15 +221,27 @@ export function parseScan(text){
 
       const i=line.indexOf(" ==> ");
 
+
       if(i===-1){
+
         return {
           raw:line
         };
+
       }
 
+
       return {
-        key:decodeHexValue(line.slice(0,i)),
-        value:decodeHexValue(line.slice(i+5))
+
+        key:decodeHexValue(
+          line.slice(0,i)
+        ),
+
+
+        value:decodeHexValue(
+          line.slice(i+5)
+        )
+
       };
 
     });
@@ -224,28 +256,27 @@ function decodeHexValue(v){
     return "";
 
 
-  if(v.startsWith("0x")){
-
-    const b=Buffer.from(
-      v.slice(2),
-      "hex"
-    );
-
-
-    const t=b.toString("utf8");
-
-    if(isReadable(t))
-      return t;
-
-
+  if(!v.startsWith("0x"))
     return v;
 
-  }
+
+  const buf=Buffer.from(
+    v.slice(2),
+    "hex"
+  );
 
 
-  return v;
+  const text=buf.toString("utf8");
+
+
+  if(isReadable(text))
+    return text;
+
+
+  return `[binary ${buf.length} bytes] ${v.slice(0,42)}...`;
 
 }
+
 
 
 function isReadable(s){
@@ -256,11 +287,13 @@ function isReadable(s){
 
   let good=0;
 
+
   for(const c of s){
 
     const n=c.charCodeAt(0);
 
-    if(n>=32&&n<=126)
+
+    if(n>=32 && n<=126)
       good++;
 
   }
