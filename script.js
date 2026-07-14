@@ -55,10 +55,12 @@ async function loadColumnFamilies(){
 
 
 function esc(x){
-  return String(x)
+
+  return String(x ?? "")
     .replaceAll("&","&amp;")
     .replaceAll("<","&lt;")
     .replaceAll(">","&gt;");
+
 }
 
 
@@ -78,6 +80,114 @@ function card(title,body){
   </section>`;
 }
 
+function formatCell(x){
+
+  if(x===null || x===undefined)
+    return "";
+
+
+  // backend already detected binary
+  if(x?.binary){
+
+    return (
+      `[binary ${x.bytes} bytes]\n`+
+      (x.hex || x.preview || "").slice(0,120)
+    );
+
+  }
+
+
+  // backend returned {hex, bytes}
+  if(
+    typeof x==="object" &&
+    x.hex &&
+    x.bytes!==undefined
+  ){
+
+    return (
+      `[binary ${x.bytes} bytes]\n`+
+      x.hex.slice(0,120)+
+      (x.hex.length>120?"...":"")
+    );
+
+  }
+
+
+  if(typeof x==="object"){
+
+    return JSON.stringify(
+      x,
+      null,
+      2
+    );
+
+  }
+
+
+  if(typeof x==="string"){
+
+    // detect RocksDB binary keys
+    let printable=0;
+
+    for(const c of x){
+
+      const n=c.charCodeAt(0);
+
+      if(
+        n>=32 &&
+        n<=126
+      ){
+        printable++;
+      }
+
+    }
+
+
+    const ratio =
+      x.length
+        ? printable/x.length
+        : 1;
+
+
+    if(ratio < 0.85){
+
+      return (
+        `[binary ${x.length} chars]\n`+
+        [...x]
+          .slice(0,80)
+          .map(c=>{
+
+            const n=c.charCodeAt(0);
+
+            if(
+              n<32 ||
+              n>126
+            ){
+              return (
+                "\\x"+
+                n.toString(16)
+                 .padStart(2,"0")
+              );
+            }
+
+            return c;
+
+          })
+          .join("")
+      );
+
+    }
+
+
+    return x;
+
+  }
+
+
+  return String(x);
+
+}
+
 
 function table(rows){
 
@@ -92,7 +202,7 @@ function table(rows){
     )
   ];
 
-  let out="<table><tr>";
+  let out='<table class="data-table"><tr>';
 
   for(const c of cols)
     out+=`<th>${esc(c)}</th>`;
@@ -104,7 +214,7 @@ function table(rows){
     out+="<tr>";
 
     for(const c of cols)
-      out+=`<td>${esc(r[c]??"")}</td>`;
+      out+=`<td>${esc(formatCell(r[c]))}</td>`;
 
     out+="</tr>";
 

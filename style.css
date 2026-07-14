@@ -248,3 +248,28 @@ pre{
 ::-webkit-scrollbar-track{
   background:#1a1a1a;
 }
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  table-layout:fixed;
+}
+
+th,td{
+  padding:8px;
+  border-bottom:1px solid #333;
+  vertical-align:top;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  word-break:break-all;
+  white-space:pre-wrap;
+}
+
+td pre{
+  max-width:100%;
+  overflow:auto;
+}
+
+.data-table td{
+  max-width:400px;
+}

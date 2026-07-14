@@ -269,11 +269,17 @@ function decodeHexValue(v){
   const text=buf.toString("utf8");
 
 
-  if(isReadable(text))
+  if(isReadable(text)){
     return text;
+  }
 
 
-  return `[binary ${buf.length} bytes] ${v.slice(0,42)}...`;
+  return {
+    binary:true,
+    bytes:buf.length,
+    hex:v,
+    preview:v.slice(0,100)
+  };
 
 }
 

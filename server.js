@@ -197,6 +197,7 @@ async function keys(
   const out=await ldb(
     [
       "scan",
+      "--hex",
       `--max_keys=${limit}`
     ],
     1024*1024,
