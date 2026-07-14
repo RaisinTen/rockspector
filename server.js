@@ -2,7 +2,12 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import {spawn} from "node:child_process";
-import {parseWal} from "./parser.js";
+import {
+ parseWal,
+ parseSstProperties,
+ parseSstEntries,
+ parseScan
+} from "./parser.js";
 
 const DB=process.argv[2];
 if(!DB) throw Error(`Use: node server.js /path/to/db`);
@@ -40,12 +45,25 @@ function run(cmd,args=[],limit=0){
   });
 }
 
-function ldb(args=[],limit=0){
+function ldb(args=[],limit=0,cf=null){
+
+  const extra=[];
+
+  if(cf)
+    extra.push(
+      `--column_family=${cf}`
+    );
+
   return run(
     "rocksdb_ldb",
-    [`--db=${DB}`,...args],
+    [
+      `--db=${DB}`,
+      ...extra,
+      ...args
+    ],
     limit
   );
+
 }
 
 function json(res,data){
@@ -84,8 +102,57 @@ function walFiles(){
   return files().filter(x=>x.name.endsWith(".log"));
 }
 
+async function columnFamilies(){
+
+  try{
+    const out=await ldb([
+      "list_column_families"
+    ]);
+
+    const match = out.match(/\{([^}]+)\}/);
+
+    const columnFamilies = match
+      ? match[1].split(',').map(s => s.trim())
+      : [];
+
+    // return out
+    //   .split("\n")
+    //   .map(x=>x.trim())
+    //   .filter(Boolean);
+
+    return columnFamilies
+
+  }catch{
+    return ["default"];
+  }
+
+}
+
 function sstFiles(){
   return files().filter(x=>x.name.endsWith(".sst"));
+}
+
+async function sstEntries(name,limit=100){
+  const out=await run(
+    "rocksdb_sst_dump",
+    [
+      `--file=${path.join(DB,name)}`,
+      "--command=scan",
+      "--output_hex"
+    ],
+    5*1024*1024
+  );
+
+
+  const entries=parseSstEntries(out);
+
+  return {
+    file:name,
+    count:entries.length,
+    entries:entries.slice(0,limit),
+    truncated:entries.length>limit
+  };
+
 }
 
 async function prop(name){
@@ -122,23 +189,23 @@ async function summary(){
   };
 }
 
-async function keys(limit=100){
-  const out=await ldb([
-    "scan",
-    `--max_keys=${limit}`
-  ],1024*1024);
+async function keys(
+  limit=100,
+  cf="default"
+){
 
-  return out
-    .trim()
-    .split("\n")
-    .filter(Boolean)
-    .map(x=>{
-      const i=x.indexOf(" ==> ");
-      return {
-        key:i<0?x:x.slice(0,i),
-        value:i<0?null:x.slice(i+5)
-      };
-    });
+  const out=await ldb(
+    [
+      "scan",
+      `--max_keys=${limit}`
+    ],
+    1024*1024,
+    cf
+  );
+
+
+  return parseScan(out);
+
 }
 
 async function walPreview(name,limit=500){
@@ -162,17 +229,22 @@ async function walPreview(name,limit=500){
 }
 
 async function sstInfo(name){
+
+  const text=await run(
+    "rocksdb_sst_dump",
+    [
+      `--file=${path.join(DB,name)}`,
+      "--show_properties"
+    ],
+    2*1024*1024
+  );
+
+
   return {
     file:name,
-    text:await run(
-      "rocksdb_sst_dump",
-      [
-        `--file=${path.join(DB,name)}`,
-        "--show_properties"
-      ],
-      2*1024*1024
-    )
+    ...parseSstProperties(text)
   };
+
 }
 
 async function manifest(){
@@ -224,6 +296,9 @@ try{
     );
   }
 
+  if(u.pathname==="/api/column-families")
+    return json(res,await columnFamilies());
+
   if(u.pathname==="/api/summary")
     return json(res,await summary());
 
@@ -231,14 +306,17 @@ try{
     return json(res,files());
 
   if(u.pathname==="/api/keys"){
+
     return json(
       res,
       await keys(
         Number(
           u.searchParams.get("limit")||100
-        )
+        ),
+        u.searchParams.get("cf")||"default"
       )
     );
+
   }
 
   if(u.pathname==="/api/wal")
@@ -258,6 +336,30 @@ try{
     );
   }
 
+  if(u.pathname==="/api/manifest")
+    return json(res,await manifest());
+
+  if(u.pathname.startsWith("/api/sst/") && u.pathname.endsWith("/entries")){
+
+    const name=decodeURIComponent(
+      u.pathname
+        .slice(9)
+        .replace("/entries","")
+    );
+
+
+    return json(
+      res,
+      await sstEntries(
+        name,
+        Number(
+          u.searchParams.get("limit")||100
+        )
+      )
+    );
+
+  }
+
   if(u.pathname==="/api/sst")
     return json(res,sstFiles());
 
@@ -271,9 +373,6 @@ try{
       )
     );
   }
-
-  if(u.pathname==="/api/manifest")
-    return json(res,await manifest());
 
   res.writeHead(404);
   res.end();

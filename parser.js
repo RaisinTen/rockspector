@@ -98,30 +98,174 @@ function decodeHex(v){
 }
 
 
+export function parseSstProperties(text){
+
+  const out={};
+
+  for(const line of text.split("\n")){
+
+    const l=line.trim();
+
+
+    let m;
+
+
+    m=l.match(
+      /# entries:\s*(\d+)/
+    );
+
+    if(m)
+      out.entries=Number(m[1]);
+
+
+    m=l.match(
+      /# data blocks:\s*(\d+)/
+    );
+
+    if(m)
+      out.dataBlocks=Number(m[1]);
+
+
+    m=l.match(
+      /raw key size:\s*(\d+)/
+    );
+
+    if(m)
+      out.rawKeySize=Number(m[1]);
+
+
+    m=l.match(
+      /raw value size:\s*(\d+)/
+    );
+
+    if(m)
+      out.rawValueSize=Number(m[1]);
+
+
+    m=l.match(
+      /compression:\s*(.+)/
+    );
+
+    if(m)
+      out.compression=m[1].trim();
+
+  }
+
+
+  return out;
+
+}
+
+export function parseSstEntries(text){
+
+  return text
+    .split("\n")
+    .filter(x=>x.includes("=>"))
+    .map(line=>{
+
+      const parts=line.split("=>");
+
+      const left=parts[0].trim();
+      const right=parts.slice(1).join("=>").trim();
+
+      const seq=
+        left.match(/seq:(\d+)/)?.[1];
+
+      const type=
+        left.match(/type:(\d+)/)?.[1];
+
+
+      const key=
+        left
+        .replace(/seq:\d+,\s*type:\d+/,"")
+        .trim();
+
+
+      return {
+        key:decodeHexValue(key),
+        value:decodeHexValue(right),
+        sequence:Number(seq||0),
+        type:Number(type||0)
+      };
+
+    });
+
+}
+
+export function parseScan(text){
+
+  return text
+    .split("\n")
+    .filter(Boolean)
+    .map(line=>{
+
+      const i=line.indexOf(" ==> ");
+
+      if(i===-1){
+        return {
+          raw:line
+        };
+      }
+
+      return {
+        key:decodeHexValue(line.slice(0,i)),
+        value:decodeHexValue(line.slice(i+5))
+      };
+
+    });
+
+}
+
+
+
+function decodeHexValue(v){
+
+  if(!v)
+    return "";
+
+
+  if(v.startsWith("0x")){
+
+    const b=Buffer.from(
+      v.slice(2),
+      "hex"
+    );
+
+
+    const t=b.toString("utf8");
+
+    if(isReadable(t))
+      return t;
+
+
+    return v;
+
+  }
+
+
+  return v;
+
+}
+
+
 function isReadable(s){
 
   if(!s)
     return false;
 
 
-  let printable=0;
+  let good=0;
 
   for(const c of s){
 
     const n=c.charCodeAt(0);
 
-    if(
-      n===9 ||
-      n===10 ||
-      n===13 ||
-      (n>=32 && n<=126)
-    ){
-      printable++;
-    }
+    if(n>=32&&n<=126)
+      good++;
 
   }
 
 
-  return printable/s.length > 0.85;
+  return good/s.length>0.85;
 
 }

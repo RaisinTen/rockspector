@@ -16,6 +16,44 @@ async function api(url){
 }
 
 
+let currentCF="default";
+
+
+async function loadColumnFamilies(){
+
+  const cfs=
+    await api("/api/column-families");
+
+
+  const select=$("#cf-select");
+
+  select.innerHTML="";
+
+
+  for(const cf of cfs){
+
+    const option=document.createElement("option");
+
+    option.value=cf;
+    option.textContent=cf;
+
+    select.appendChild(option);
+
+  }
+
+
+  currentCF=select.value;
+
+
+  select.onchange=()=>{
+
+    currentCF=select.value;
+
+  };
+
+}
+
+
 function esc(x){
   return String(x)
     .replaceAll("&","&amp;")
@@ -136,10 +174,10 @@ async function keys(){
 
   const limit=100;
 
-  const k=
-    await api(
-      `/api/keys?limit=${limit}`
-    );
+  const k =
+   await api(
+     `/api/keys?limit=${limit}&cf=${encodeURIComponent(currentCF)}`
+   );
 
   view.innerHTML=
     card(
@@ -262,12 +300,12 @@ async function showSst(name){
     card(
       name,
       `<div class="loading">
-        Loading SST properties...
+       Loading SST...
        </div>`
     );
 
 
-  const data=
+  const info=
     await api(
       "/api/sst/"
       +
@@ -278,8 +316,55 @@ async function showSst(name){
   view.innerHTML=
     card(
       name,
-      pre(data.text)
+      table([
+        {
+          property:"Entries",
+          value:info.entries
+        },
+        {
+          property:"Data blocks",
+          value:info.dataBlocks
+        },
+        {
+          property:"Compression",
+          value:info.compression||"-"
+        }
+      ])
+      +
+      `
+      <div class="action">
+        <button id="showEntries">
+          Show entries
+        </button>
+      </div>
+      `
     );
+
+
+  $("#showEntries").onclick=
+    ()=>showSstEntries(name);
+
+}
+
+
+async function showSstEntries(name){
+
+  const data=
+    await api(
+      "/api/sst/"
+      +
+      encodeURIComponent(name)
+      +
+      "/entries?limit=100"
+    );
+
+
+  view.innerHTML=
+    card(
+      name+" entries",
+      table(data.entries)
+    );
+
 }
 
 
@@ -390,6 +475,8 @@ $("#refresh").onclick=async()=>{
 
 
 (async()=>{
+
+  await loadColumnFamilies();
 
   await refreshSidebar();
 
