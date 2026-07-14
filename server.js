@@ -1,193 +1,627 @@
-const http = require("node:http")
-const fs = require("node:fs");
-const path = require("node:path");
-const { execFile } = require("node:child_process");
-const { promisify } = require("node:util");
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
 
 const execFileAsync = promisify(execFile);
 
+
 const DB = process.argv[2];
 
+
 if (!DB) {
-  throw new Error(`Use with: ${process.execPath} /path/to/db`);
+    throw new Error(
+        `Use with: ${process.execPath} /path/to/db`
+    );
 }
 
+
 if (!fs.existsSync(DB)) {
-  throw new Error(`Database not found in ${DB}`);
+    throw new Error(
+        `Database not found in ${DB}`
+    );
 }
+
 
 const PORT = 8080;
 
+
+
 async function run(cmd, args) {
-  const { stdout, stderr } = await execFileAsync(cmd, args);
-  if (stderr) console.error(stderr);
-  return stdout;
+
+    const { stdout } =
+        await execFileAsync(
+            cmd,
+            args,
+            {
+                maxBuffer: 1024 * 1024 * 50
+            }
+        );
+
+    return stdout;
+
 }
 
-
-async function dbFiles() {
-  return fs.readdirSync(DB).map(name => {
-    const stat = fs.statSync(path.join(DB, name));
-
-    return {
-      name,
-      size: stat.size
-    };
-  });
-}
-
-
-async function scan() {
-  const out = await run(
-    "rocksdb_ldb",
-    [
-      `--db=${DB}`,
-      "scan",
-      "--hex"
-    ]
-  );
-
-  return out
-    .trim()
-    .split("\n")
-    .filter(Boolean)
-    .map(line => {
-
-      const [key,value] = line.split(" ==> ");
-
-      return {
-        key,
-        value
-      };
-    });
-}
-
-
-async function manifest() {
-
-  return await run(
-    "rocksdb_ldb",
-    [
-      `--db=${DB}`,
-      "manifest_dump"
-    ]
-  );
-}
-
-
-async function wal() {
-
-  const files = fs.readdirSync(DB)
-    .filter(x => x.endsWith(".log"));
-
-  if (!files.length)
-    return "";
-
-  return await run(
-    "rocksdb_ldb",
-    [
-      `--db=${DB}`,
-      "dump_wal",
-      `--walfile=${path.join(DB, files[0])}`,
-      "--print_value"
-    ]
-  );
-}
 
 
 function json(res, data) {
-  res.writeHead(200,{
-    "content-type":"application/json"
-  });
 
-  res.end(JSON.stringify(data,null,2));
+    res.writeHead(
+        200,
+        {
+            "content-type":
+                "application/json"
+        }
+    );
+
+    res.end(
+        JSON.stringify(
+            data,
+            null,
+            2
+        )
+    );
+
 }
 
 
-function file(res,file) {
 
-  res.writeHead(200,{
-    "content-type":"text/html"
-  });
+function serve(res, file, type) {
 
-  res.end(
-    fs.readFileSync(file)
-  );
+    res.writeHead(
+        200,
+        {
+            "content-type": type
+        }
+    );
+
+    res.end(
+        fs.readFileSync(file)
+    );
+
 }
 
 
 
-const server=http.createServer(async(req,res)=>{
+/*
+ * FILES
+ */
 
-  try {
+function files() {
 
-    if(req.url=="/"){
-      return file(res,"index.html");
+    return fs.readdirSync(DB)
+        .map(name => {
+
+            const full =
+                path.join(DB, name);
+
+            const stat =
+                fs.statSync(full);
+
+
+            return {
+                name,
+                size: stat.size,
+                type:
+                    stat.isDirectory()
+                        ? "directory"
+                        : "file"
+            };
+
+        });
+
+}
+
+
+
+/*
+ * COLUMN FAMILIES
+ */
+
+async function columnFamilies() {
+
+    const out =
+        await run(
+            "rocksdb_ldb",
+            [
+                `--db=${DB}`,
+                "list_column_families"
+            ]
+        );
+
+
+    return out
+        .trim()
+        .split("\n")
+        .filter(Boolean);
+
+}
+
+
+
+/*
+ * KEYS
+ */
+
+async function keys() {
+
+    const out =
+        await run(
+            "rocksdb_ldb",
+            [
+                `--db=${DB}`,
+                "scan"
+            ]
+        );
+
+
+    return out
+        .trim()
+        .split("\n")
+        .filter(Boolean)
+        .map(line => {
+
+            const i =
+                line.indexOf(" ==> ");
+
+
+            if (i === -1) {
+
+                return {
+                    key: line,
+                    value: null
+                };
+
+            }
+
+
+            return {
+                key:
+                    line.slice(0, i),
+
+                value:
+                    line.slice(i + 5)
+            };
+
+        });
+
+}
+
+
+
+/*
+ * SINGLE KEY
+ */
+
+async function getKey(key) {
+
+    const out =
+        await run(
+            "rocksdb_ldb",
+            [
+                `--db=${DB}`,
+                "get",
+                key
+            ]
+        );
+
+
+    return {
+        key,
+        value:
+            out.trim()
+    };
+
+}
+
+
+
+/*
+ * ROCKSDB PROPERTIES
+ */
+
+async function stats() {
+
+    const properties = [
+
+        "rocksdb.estimate-num-keys",
+
+        "rocksdb.num-files-at-level0",
+
+        "rocksdb.cur-size-active-mem-table",
+
+        "rocksdb.cur-size-all-mem-tables",
+
+        "rocksdb.size-all-mem-tables",
+
+        "rocksdb.total-sst-files-size",
+
+        "rocksdb.live-sst-files-size",
+
+        "rocksdb.num-live-versions",
+
+        "rocksdb.num-running-compactions",
+
+        "rocksdb.num-running-flushes"
+
+    ];
+
+
+    const result = {};
+
+
+    for (const p of properties) {
+
+        try {
+
+            result[p] =
+                (
+                    await run(
+                        "rocksdb_ldb",
+                        [
+                            `--db=${DB}`,
+                            "get_property",
+                            p
+                        ]
+                    )
+                )
+                .trim();
+
+        }
+        catch {
+
+            result[p] =
+                "unsupported";
+
+        }
+
     }
 
-    if(req.url=="/style.css"){
-      res.writeHead(200,{
-        "content-type":"text/css"
-      });
-      return res.end(
-        fs.readFileSync("style.css")
-      );
+
+    return result;
+
+}
+
+
+
+/*
+ * WAL
+ */
+
+function walFiles() {
+
+    return fs.readdirSync(DB)
+        .filter(
+            x => x.endsWith(".log")
+        )
+        .sort()
+        .map(file => {
+
+            const full =
+                path.join(DB,file);
+
+
+            return {
+                file,
+                size:
+                    fs.statSync(full).size
+            };
+
+        });
+
+}
+
+
+
+async function readWal(file) {
+
+    return await run(
+        "rocksdb_ldb",
+        [
+            `--db=${DB}`,
+            "dump_wal",
+            `--walfile=${file}`,
+            "--print_value"
+        ]
+    );
+
+}
+
+
+
+/*
+ * SST
+ */
+
+async function ssts() {
+
+    const list =
+        fs.readdirSync(DB)
+        .filter(
+            x => x.endsWith(".sst")
+        );
+
+
+    const result = [];
+
+
+    for (const file of list) {
+
+        const info =
+            await run(
+                "rocksdb_sst_dump",
+                [
+                    `--file=${path.join(DB,file)}`,
+                    "--show_properties"
+                ]
+            );
+
+
+        result.push({
+            file,
+            info
+        });
+
     }
 
 
-    if(req.url=="/script.js"){
-      res.writeHead(200,{
-        "content-type":"application/javascript"
-      });
-      return res.end(
-        fs.readFileSync("script.js")
-      );
+    return result;
+
+}
+
+
+
+/*
+ * LIVE FILES
+ */
+
+async function liveFiles() {
+
+    return await run(
+        "rocksdb_ldb",
+        [
+            `--db=${DB}`,
+            "dump_live_files"
+        ]
+    );
+
+}
+
+
+
+/*
+ * MANIFEST
+ */
+
+async function manifest() {
+
+    return await run(
+        "rocksdb_ldb",
+        [
+            `--db=${DB}`,
+            "manifest_dump",
+            "--json"
+        ]
+    );
+
+}
+
+
+
+async function tree() {
+
+    try {
+
+        return JSON.parse(
+            await manifest()
+        );
+
+    }
+    catch {
+
+        return {
+            error:
+                "Manifest JSON unavailable"
+        };
+
+    }
+
+}
+
+
+
+/*
+ * HTTP
+ */
+
+const server =
+http.createServer(
+async (req,res)=>{
+
+try {
+
+
+    if (req.url === "/") {
+
+        return serve(
+            res,
+            "index.html",
+            "text/html"
+        );
+
     }
 
 
-    if(req.url=="/api/files"){
-      return json(res, await dbFiles());
+    if (req.url === "/style.css") {
+
+        return serve(
+            res,
+            "style.css",
+            "text/css"
+        );
+
     }
 
 
-    if(req.url=="/api/keys"){
-      return json(res, await scan());
+    if (req.url === "/script.js") {
+
+        return serve(
+            res,
+            "script.js",
+            "application/javascript"
+        );
+
     }
 
 
-    if(req.url=="/api/manifest"){
-      return json(res,{
-        text: await manifest()
-      });
+
+    if (req.url === "/api/files")
+        return json(
+            res,
+            files()
+        );
+
+
+    if (req.url === "/api/cf")
+        return json(
+            res,
+            await columnFamilies()
+        );
+
+
+    if (req.url === "/api/keys")
+        return json(
+            res,
+            await keys()
+        );
+
+
+    if (req.url.startsWith("/api/key/")) {
+
+        const key =
+            decodeURIComponent(
+                req.url.slice(9)
+            );
+
+
+        return json(
+            res,
+            await getKey(key)
+        );
+
     }
 
 
-    if(req.url=="/api/wal"){
-      return json(res,{
-        text: await wal()
-      });
+
+    if (req.url === "/api/stats")
+        return json(
+            res,
+            await stats()
+        );
+
+
+
+    if (req.url === "/api/wal/files")
+        return json(
+            res,
+            walFiles()
+        );
+
+
+
+    if (req.url.startsWith("/api/wal/")) {
+
+        const file =
+            decodeURIComponent(
+                req.url.slice(9)
+            );
+
+
+        return json(
+            res,
+            {
+                file,
+                text:
+                    await readWal(
+                        path.join(DB,file)
+                    )
+            }
+        );
+
     }
+
+
+
+    if (req.url === "/api/sst")
+        return json(
+            res,
+            await ssts()
+        );
+
+
+
+    if (req.url === "/api/live-files")
+        return json(
+            res,
+            {
+                text:
+                    await liveFiles()
+            }
+        );
+
+
+
+    if (req.url === "/api/manifest")
+        return json(
+            res,
+            {
+                text:
+                    await manifest()
+            }
+        );
+
+
+
+    if (req.url === "/api/tree")
+        return json(
+            res,
+            await tree()
+        );
+
 
 
     res.writeHead(404);
     res.end();
 
 
-  } catch(e){
+}
+catch(err) {
 
     res.writeHead(500);
 
     res.end(
-      e.stack
+        err.stack
     );
 
-  }
+}
+
 
 });
 
 
-server.listen(PORT,()=>{
-  console.log(
-    `http://localhost:${PORT}`
-  );
-});
+server.listen(
+    PORT,
+    ()=>{
+
+        console.log(
+            `RockScope: http://localhost:${PORT}`
+        );
+
+        console.log(
+            `Database: ${DB}`
+        );
+
+    }
+);

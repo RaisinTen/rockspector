@@ -1,72 +1,56 @@
 <!doctype html>
-
 <html>
 
 <head>
-<meta charset="utf-8">
-<title>RockScope</title>
+    <meta charset="utf-8">
+    <title>RockScope</title>
 
-<link rel="stylesheet" href="style.css">
-
+    <link rel="stylesheet" href="style.css">
 </head>
 
 
 <body>
 
-
-<h1>RockScope</h1>
-
-
-<div class="grid">
-
-<section>
-
-<h2>Files</h2>
-
-<pre id="files"></pre>
-
-</section>
+<header>
+    <h1>🪨 RockScope</h1>
+    <div id="db"></div>
+</header>
 
 
-<section>
+<nav>
 
-<h2>Keys</h2>
+<button data-page="overview">
+Overview
+</button>
 
-<table>
+<button data-page="keys">
+Keys
+</button>
 
-<thead>
-<tr>
-<th>Key</th>
-<th>Value</th>
-</tr>
-</thead>
+<button data-page="wal">
+WAL
+</button>
 
-<tbody id="keys"></tbody>
+<button data-page="sst">
+SST
+</button>
 
-</table>
+<button data-page="tree">
+LSM Tree
+</button>
 
-</section>
+<button data-page="manifest">
+Manifest
+</button>
 
-
-<section>
-
-<h2>Manifest</h2>
-
-<pre id="manifest"></pre>
-
-</section>
-
-
-<section>
-
-<h2>WAL</h2>
-
-<pre id="wal"></pre>
-
-</section>
+</nav>
 
 
-</div>
+<main>
+
+<div id="view"></div>
+
+</main>
 
 
 <script src="script.js"></script>
