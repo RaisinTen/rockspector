@@ -1,60 +1,54 @@
 <!doctype html>
 <html>
-
 <head>
-    <meta charset="utf-8">
-    <title>RockScope</title>
-
-    <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<title>RockScope</title>
+<link rel="stylesheet" href="style.css">
 </head>
-
-
 <body>
 
 <header>
+  <div>
     <h1>🪨 RockScope</h1>
-    <div id="db"></div>
+    <div id="summary"></div>
+  </div>
+  <button id="refresh">Refresh</button>
 </header>
 
+<div id="app">
 
-<nav>
+  <aside>
 
-<button data-page="overview">
-Overview
-</button>
+    <button data-page="overview">Overview</button>
+    <button data-page="files">Files</button>
+    <button data-page="keys">Keys</button>
+    <button data-page="wal">WAL</button>
+    <button data-page="sst">SST</button>
+    <button data-page="manifest">Manifest</button>
 
-<button data-page="keys">
-Keys
-</button>
+    <hr>
 
-<button data-page="wal">
-WAL
-</button>
+    <div class="tree">
 
-<button data-page="sst">
-SST
-</button>
+      <div class="title">WAL Files</div>
+      <div id="wal-list"></div>
 
-<button data-page="tree">
-LSM Tree
-</button>
+      <div class="title">SST Files</div>
+      <div id="sst-list"></div>
 
-<button data-page="manifest">
-Manifest
-</button>
+    </div>
 
-</nav>
+  </aside>
 
+  <main>
 
-<main>
+    <div id="view"></div>
 
-<div id="view"></div>
+  </main>
 
-</main>
-
+</div>
 
 <script src="script.js"></script>
 
 </body>
-
 </html>

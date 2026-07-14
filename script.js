@@ -1,329 +1,282 @@
-const view =
-    document.querySelector("#view");
+const $=s=>document.querySelector(s);
+const view=$("#view");
 
+async function api(url){
+  const r=await fetch(url);
+  const t=await r.text();
+  if(!r.ok) throw Error(t);
+  try{return JSON.parse(t);}
+  catch{return t;}
+}
 
-async function api(url) {
+function esc(s){
+  return String(s)
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;");
+}
 
-    const r =
-        await fetch(url);
+function pre(x){
+  if(typeof x!="string") x=JSON.stringify(x,null,2);
+  return `<pre>${esc(x)}</pre>`;
+}
 
+function card(title,body){
+  return `<section class="card"><h2>${esc(title)}</h2>${body}</section>`;
+}
 
-    const text =
-        await r.text();
+function table(rows){
 
+  if(!rows.length)
+    return "<p><i>Empty</i></p>";
 
-    if (!r.ok) {
+  const cols=Object.keys(rows[0]);
 
-        throw new Error(text);
+  let html="<table><tr>";
 
-    }
+  for(const c of cols)
+    html+=`<th>${esc(c)}</th>`;
 
+  html+="</tr>";
 
-    try {
+  for(const row of rows){
 
-        return JSON.parse(text);
+    html+="<tr>";
 
-    }
-    catch {
+    for(const c of cols)
+      html+=`<td>${esc(row[c])}</td>`;
 
-        return text;
+    html+="</tr>";
 
-    }
+  }
+
+  html+="</table>";
+
+  return html;
 
 }
 
+async function refreshSidebar(){
 
+  const [wal,sst]=await Promise.all([
+    api("/api/wal"),
+    api("/api/sst")
+  ]);
 
-function card(title, body) {
+  $("#wal-list").innerHTML="";
 
-    return `
-    <div class="card">
+  for(const f of wal){
 
-        <h2>${title}</h2>
+    const a=document.createElement("a");
+    a.href="#";
+    a.textContent=`${f.name} (${f.size})`;
 
-        ${body}
+    a.onclick=e=>{
+      e.preventDefault();
+      showWal(f.name);
+    };
 
-    </div>
-    `;
+    $("#wal-list").appendChild(a);
+
+  }
+
+  $("#sst-list").innerHTML="";
+
+  for(const f of sst){
+
+    const a=document.createElement("a");
+    a.href="#";
+    a.textContent=`${f.name} (${f.size})`;
+
+    a.onclick=e=>{
+      e.preventDefault();
+      showSst(f.name);
+    };
+
+    $("#sst-list").appendChild(a);
+
+  }
 
 }
 
+async function overview(){
 
+  const s=await api("/api/summary");
 
-function pretty(obj) {
+  $("#summary").textContent=s.database;
 
-    return `
-    <pre>${escapeHtml(
-        JSON.stringify(obj,null,2)
-    )}</pre>
-    `;
+  view.innerHTML=
+
+    card("Overview",`
+
+<table>
+
+<tr><td>Files</td><td>${s.files}</td></tr>
+<tr><td>WAL files</td><td>${s.wal}</td></tr>
+<tr><td>SST files</td><td>${s.sst}</td></tr>
+
+</table>
+
+`)
+
++
+
+card(
+"Properties",
+table(
+Object.entries(s.stats).map(([k,v])=>({property:k,value:v}))
+)
+);
 
 }
 
+async function files(){
 
+  const f=await api("/api/files");
 
-function escapeHtml(s) {
-
-    return String(s)
-        .replaceAll("&","&amp;")
-        .replaceAll("<","&lt;")
-        .replaceAll(">","&gt;");
-
-}
-
-
-
-async function overview() {
-
-
-    const [
-        files,
-        cf,
-        stats
-    ] =
-    await Promise.all([
-        api("/api/files"),
-        api("/api/cf"),
-        api("/api/stats")
-    ]);
-
-
-
-    view.innerHTML =
+  view.innerHTML=
 
     card(
-        "Files",
-        pretty(files)
-    )
-
-    +
-
-    card(
-        "Column Families",
-        pretty(cf)
-    )
-
-    +
-
-    card(
-        "Statistics",
-        pretty(stats)
+      "Files",
+      table(f)
     );
 
 }
 
+async function keys(){
 
+  const limit=100;
 
-async function keys() {
+  const data=
+    await api(`/api/keys?limit=${limit}`);
 
+  view.innerHTML=
 
-    const data =
-        await api("/api/keys");
-
-
-    let html = `
-
-    <div class="card">
-
-    <h2>Keys</h2>
-
-    <table>
-
-    <tr>
-    <th>Key</th>
-    <th>Value</th>
-    </tr>
-
-    `;
-
-
-    for (const row of data) {
-
-        html += `
-
-        <tr class="key"
-            data-key="${encodeURIComponent(row.key)}">
-
-            <td>${escapeHtml(row.key)}</td>
-
-            <td>${escapeHtml(row.value)}</td>
-
-        </tr>
-
-        `;
-
-    }
-
-
-    html += `
-    </table>
-    </div>
-    `;
-
-
-    view.innerHTML = html;
-
-
-
-    document
-    .querySelectorAll(".key")
-    .forEach(el=>{
-
-        el.onclick=async()=>{
-
-            const key =
-                el.dataset.key;
-
-
-            const value =
-                await api(
-                    "/api/key/"+key
-                );
-
-
-            alert(
-                JSON.stringify(
-                    value,
-                    null,
-                    2
-                )
-            );
-
-        };
-
-    });
+    card(
+      `First ${limit} Keys`,
+      table(data)
+    );
 
 }
 
+async function wal(){
 
+  const data=
+    await api("/api/wal");
 
-async function wal() {
-
-
-    const files =
-        await api("/api/wal/files");
-
-
-    let html =
-        card(
-            "WAL Files",
-            pretty(files)
-        );
-
-
-    for(const f of files){
-
-        const data =
-            await api(
-                "/api/wal/"
-                +
-                encodeURIComponent(f.file)
-            );
-
-
-        html += card(
-            f.file,
-            `<pre>${escapeHtml(
-                data.text
-            )}</pre>`
-        );
-
-    }
-
-
-    view.innerHTML=html;
+  view.innerHTML=
+    card(
+      "WAL Files",
+      table(data)
+    );
 
 }
 
+async function showWal(name){
 
+  view.innerHTML=
+    card(
+      name,
+      "<p>Loading...</p>"
+    );
 
-async function sst() {
+  const data=
+    await api(
+      "/api/wal/"
+      +
+      encodeURIComponent(name)
+    );
 
-
-    const data =
-        await api("/api/sst");
-
-
-    view.innerHTML =
-        card(
-            "SST Files",
-            pretty(data)
-        );
-
-}
-
-
-
-async function tree() {
-
-
-    const data =
-        await api("/api/live-files");
-
-
-    view.innerHTML =
-        card(
-            "Live SST Files",
-            `<pre>${escapeHtml(
-                data.text
-            )}</pre>`
-        );
+  view.innerHTML=
+    card(
+      name,
+      pre(data.text)
+    );
 
 }
 
+async function sst(){
 
+  const data=
+    await api("/api/sst");
 
-async function manifest() {
-
-
-    const data =
-        await api("/api/manifest");
-
-
-    view.innerHTML =
-        card(
-            "Manifest",
-            `<pre>${escapeHtml(
-                data.text
-            )}</pre>`
-        );
+  view.innerHTML=
+    card(
+      "SST Files",
+      table(data)
+    );
 
 }
 
+async function showSst(name){
 
+  view.innerHTML=
+    card(
+      name,
+      "<p>Loading...</p>"
+    );
 
-const pages = {
+  const data=
+    await api(
+      "/api/sst/"
+      +
+      encodeURIComponent(name)
+    );
 
-    overview,
+  view.innerHTML=
+    card(
+      name,
+      pre(data.text)
+    );
 
-    keys,
+}
 
-    wal,
+async function manifest(){
 
-    sst,
+  const data=
+    await api("/api/manifest");
 
-    tree,
+  view.innerHTML=
+    card(
+      "Manifest",
+      pre(data)
+    );
 
-    manifest
+}
 
+const pages={
+  overview,
+  files,
+  keys,
+  wal,
+  sst,
+  manifest
 };
 
-
-
 document
-.querySelectorAll("button")
-.forEach(btn=>{
+.querySelectorAll("button[data-page]")
+.forEach(b=>{
 
-    btn.onclick=()=>{
+  b.onclick=()=>{
 
-        pages[
-            btn.dataset.page
-        ]();
+    pages[
+      b.dataset.page
+    ]();
 
-    };
+  };
 
 });
 
+$("#refresh").onclick=async()=>{
 
+  await refreshSidebar();
+  await overview();
 
-overview();
+};
+
+(async()=>{
+
+  await refreshSidebar();
+  await overview();
+
+})();
