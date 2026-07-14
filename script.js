@@ -481,72 +481,56 @@ async function showSstEntries(name){
 
 async function manifest(){
 
-  const m=
+  const m =
     await api("/api/manifest");
-
 
   let html="";
 
 
   for(const cf of m.columnFamilies){
 
-
-    html+=card(
+    html += card(
       `Column Family: ${cf.name}`,
-      `
-      <table>
-
-      <tr>
-        <th>ID</th>
-        <td>${cf.id}</td>
-      </tr>
-
-      <tr>
-        <th>Log number</th>
-        <td>${cf.logNumber}</td>
-      </tr>
-
-      <tr>
-        <th>Comparator</th>
-        <td>${esc(cf.comparator)}</td>
-      </tr>
-
-      </table>
-
-
-      <h3>Levels</h3>
-
-      ${
-        cf.levels.map(level=>`
-
-          <h4>
-            Level ${level.level}
-            (${level.files.length} files)
-          </h4>
-
-          ${table(level.files)}
-
-        `).join("")
-      }
-
-
-      ${
-        cf.blobs.length
-        ?
-        `
-        <h3>Blob Files</h3>
-        ${table(cf.blobs)}
-        `
-        :""
-      }
-
-      `
+      table([
+        {
+          property:"ID",
+          value:cf.id
+        },
+        {
+          property:"Log number",
+          value:cf.logNumber
+        },
+        {
+          property:"Comparator",
+          value:cf.comparator
+        }
+      ])
     );
+
+
+    for(const [level,files] of Object.entries(cf.levels)){
+
+      html += card(
+        `Level ${level} (${files.length} files)`,
+        table(files)
+      );
+
+    }
+
+
+    if(cf.blobs.length){
+
+      html += card(
+        "Blob Files",
+        table(cf.blobs)
+      );
+
+    }
 
   }
 
 
-  html+=card(
+  html += card(
     "Global",
     table([
       {
