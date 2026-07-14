@@ -5,48 +5,56 @@
 <title>RockScope</title>
 <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
 <header>
   <div>
     <h1>🪨 RockScope</h1>
-    <div id="summary"></div>
+    <div id="summary">Loading...</div>
   </div>
+
   <button id="refresh">Refresh</button>
 </header>
 
+
 <div id="app">
 
-  <aside>
+<aside>
 
-    <button data-page="overview">Overview</button>
-    <button data-page="files">Files</button>
-    <button data-page="keys">Keys</button>
-    <button data-page="wal">WAL</button>
-    <button data-page="sst">SST</button>
-    <button data-page="manifest">Manifest</button>
+  <button data-page="overview">Overview</button>
+  <button data-page="files">Files</button>
+  <button data-page="keys">Keys</button>
+  <button data-page="wal">WAL</button>
+  <button data-page="sst">SST</button>
+  <button data-page="manifest">Manifest</button>
 
-    <hr>
+  <hr>
 
-    <div class="tree">
+  <div class="title">
+    WAL Files
+  </div>
 
-      <div class="title">WAL Files</div>
-      <div id="wal-list"></div>
+  <div id="wal-list"></div>
 
-      <div class="title">SST Files</div>
-      <div id="sst-list"></div>
 
-    </div>
+  <div class="title">
+    SST Files
+  </div>
 
-  </aside>
+  <div id="sst-list"></div>
 
-  <main>
+</aside>
 
-    <div id="view"></div>
 
-  </main>
+<main>
+
+  <div id="view"></div>
+
+</main>
 
 </div>
+
 
 <script src="script.js"></script>
 

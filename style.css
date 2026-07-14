@@ -3,9 +3,9 @@
 html,body{
   margin:0;
   height:100%;
-  background:#181818;
+  background:#141414;
   color:#eee;
-  font:14px/1.4 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font:14px system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 
 body{
@@ -14,12 +14,12 @@ body{
 }
 
 header{
-  height:56px;
+  height:60px;
   display:flex;
   align-items:center;
   justify-content:space-between;
-  padding:0 16px;
-  background:#202020;
+  padding:0 18px;
+  background:#1d1d1d;
   border-bottom:1px solid #333;
 }
 
@@ -29,8 +29,22 @@ header h1{
 }
 
 #summary{
-  color:#888;
+  color:#999;
   font-size:12px;
+  margin-top:3px;
+}
+
+button{
+  background:#292929;
+  color:#eee;
+  border:1px solid #444;
+  border-radius:6px;
+  padding:8px 12px;
+  cursor:pointer;
+}
+
+button:hover{
+  background:#383838;
 }
 
 #app{
@@ -41,10 +55,17 @@ header h1{
 
 aside{
   width:260px;
-  background:#202020;
+  background:#1b1b1b;
   border-right:1px solid #333;
-  overflow:auto;
   padding:12px;
+  overflow:auto;
+}
+
+aside button{
+  display:block;
+  width:100%;
+  margin-bottom:6px;
+  text-align:left;
 }
 
 main{
@@ -53,65 +74,73 @@ main{
   padding:20px;
 }
 
-button{
-  width:100%;
-  padding:10px;
-  margin-bottom:6px;
-  background:#2b2b2b;
-  color:#eee;
-  border:1px solid #444;
-  border-radius:6px;
-  cursor:pointer;
-}
-
-button:hover{
-  background:#353535;
-}
-
 hr{
-  border:none;
+  border:0;
   border-top:1px solid #333;
   margin:16px 0;
 }
 
 .title{
-  margin:14px 0 6px;
-  color:#999;
-  font-size:12px;
+  color:#888;
   text-transform:uppercase;
-  letter-spacing:.08em;
+  font-size:11px;
+  letter-spacing:.1em;
+  margin:14px 0 6px;
 }
 
-.tree{
-  display:flex;
-  flex-direction:column;
-}
-
-.tree a{
+.tree a,
+#wal-list a,
+#sst-list a{
   display:block;
-  color:#8dc8ff;
+  padding:5px 0;
+  color:#78bfff;
   text-decoration:none;
-  padding:4px 0;
   white-space:nowrap;
   overflow:hidden;
   text-overflow:ellipsis;
 }
 
-.tree a:hover{
-  color:#fff;
+.tree a:hover,
+#wal-list a:hover,
+#sst-list a:hover{
+  color:white;
 }
 
 .card{
-  background:#202020;
+  background:#1d1d1d;
   border:1px solid #333;
   border-radius:8px;
   padding:16px;
-  margin-bottom:20px;
+  margin-bottom:16px;
 }
 
 .card h2{
-  margin:0 0 12px;
+  margin:0 0 14px;
   font-size:18px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:
+    repeat(auto-fit,minmax(220px,1fr));
+  gap:12px;
+}
+
+.stat{
+  background:#242424;
+  border:1px solid #333;
+  padding:12px;
+  border-radius:8px;
+}
+
+.stat-label{
+  color:#999;
+  font-size:12px;
+}
+
+.stat-value{
+  font-size:22px;
+  margin-top:8px;
 }
 
 table{
@@ -120,75 +149,87 @@ table{
 }
 
 th{
+  background:#242424;
   text-align:left;
-  background:#252525;
 }
 
 th,td{
-  padding:8px 10px;
+  padding:8px;
   border-bottom:1px solid #333;
-  vertical-align:top;
 }
 
 tr:hover td{
-  background:#262626;
+  background:#222;
 }
 
 pre{
   margin:0;
+  padding:12px;
+  background:#111;
+  border-radius:6px;
+  overflow:auto;
+  max-height:600px;
   white-space:pre-wrap;
   word-break:break-word;
-  font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-}
-
-code{
-  font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font:12px ui-monospace,monospace;
 }
 
 .loading{
-  color:#888;
+  color:#999;
   font-style:italic;
 }
 
 .error{
-  color:#ff7676;
+  color:#ff8080;
+  background:#311;
+  padding:10px;
+  border-radius:6px;
 }
 
-.good{
-  color:#7ee787;
-}
-
-.warn{
-  color:#ffd866;
-}
-
-.grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-  gap:16px;
-}
-
-.stat{
-  background:#252525;
-  border:1px solid #333;
-  border-radius:8px;
-  padding:12px;
-}
-
-.stat .label{
-  color:#999;
+.badge{
+  display:inline-block;
+  background:#333;
+  border-radius:20px;
+  padding:3px 8px;
+  color:#ccc;
   font-size:12px;
 }
 
-.stat .value{
-  margin-top:8px;
-  font-size:24px;
-  font-weight:600;
+.action{
+  margin-top:10px;
 }
+
+.action button{
+  margin-right:8px;
+}
+
+
+.level{
+  margin:18px 0;
+}
+
+.level-title{
+  color:#aaa;
+  margin-bottom:8px;
+}
+
+.sst-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+}
+
+.sst-box{
+  background:#202b33;
+  border:1px solid #405866;
+  padding:12px;
+  border-radius:8px;
+  min-width:120px;
+}
+
 
 ::-webkit-scrollbar{
   width:10px;
-  height:10px;
 }
 
 ::-webkit-scrollbar-thumb{
@@ -196,5 +237,5 @@ code{
 }
 
 ::-webkit-scrollbar-track{
-  background:#222;
+  background:#1a1a1a;
 }
