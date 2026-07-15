@@ -428,154 +428,153 @@ function normalizeManifest(edits){
 
     if (e.ColumnFamilyDrop) {
       delete columnFamilies[cf];
-      continue;
-    }
+    } else {
+      if(e.ColumnFamilyAdd){
 
-
-    if(e.ColumnFamilyAdd){
-
-      columnFamilies[cf]={
-        id:cf,
-        name:e.ColumnFamilyAdd,
-        logNumber:null,
-        comparator:null,
-        levels:{},
-        blobs:[]
-      };
-
-    }
-
-
-    if(!columnFamilies[cf])
-      columnFamilies[cf]={
-        id:cf,
-        name:cf===0 ? "default" : `Column Family ${cf}`,
-        logNumber:null,
-        comparator:null,
-        levels:{},
-        blobs:[]
-      };
-
-
-    const c=columnFamilies[cf];
-
-
-    if(e.Comparator)
-      c.comparator=e.Comparator;
-
-
-    if(e.LogNumber!==undefined)
-      c.logNumber=e.LogNumber;
-
-
-    if (e.DeletedFiles) {
-
-      for (const f of e.DeletedFiles) {
-
-        const files = c.levels[f.Level];
-
-        if (!files)
-          continue;
-
-        c.levels[f.Level] =
-          files.filter(
-            x => x.number !== f.FileNumber
-          );
+        columnFamilies[cf]={
+          id:cf,
+          name:e.ColumnFamilyAdd,
+          logNumber:null,
+          comparator:null,
+          levels:{},
+          blobs:[]
+        };
 
       }
 
-    }
 
-    if (e.AddedFiles) {
-
-      for (const f of e.AddedFiles) {
-
-        if (!c.levels[f.Level])
-          c.levels[f.Level] = [];
-
-        c.levels[f.Level].push({
-
-          number: f.FileNumber,
-
-          size: f.FileSize,
-
-          smallest: cleanManifestKey(
-            f.SmallestIKey
-          ),
-
-          largest: cleanManifestKey(
-            f.LargestIKey
-          ),
-
-          blobFile:
-            f.OldestBlobFile ?? null
-
-        });
-
-      }
-
-    }
+      if(!columnFamilies[cf])
+        columnFamilies[cf]={
+          id:cf,
+          name:cf===0 ? "default" : `Column Family ${cf}`,
+          logNumber:null,
+          comparator:null,
+          levels:{},
+          blobs:[]
+        };
 
 
-    if(e.BlobFileAdditions){
-
-      for(const b of e.BlobFileAdditions){
-
-        c.blobs.push({
-
-          number:b.BlobFileNumber,
-
-          count:b.TotalBlobCount,
-
-          bytes:b.TotalBlobBytes,
-
-          garbageCount:0,
-
-          garbageBytes:0
-
-        });
-
-      }
-
-    }
+      const c=columnFamilies[cf];
 
 
-    if(e.BlobFileGarbages){
-
-      for(const b of e.BlobFileGarbages){
-
-        const existing =
-          c.blobs.find(
-            x=>x.number===b.BlobFileNumber
-          );
+      if(e.Comparator)
+        c.comparator=e.Comparator;
 
 
-        if(existing){
+      if(e.LogNumber!==undefined)
+        c.logNumber=e.LogNumber;
 
-          existing.garbageCount=
-            b.GarbageBlobCount;
 
-          existing.garbageBytes=
-            b.GarbageBlobBytes;
+      if (e.DeletedFiles) {
+
+        for (const f of e.DeletedFiles) {
+
+          const files = c.levels[f.Level];
+
+          if (!files)
+            continue;
+
+          c.levels[f.Level] =
+            files.filter(
+              x => x.number !== f.FileNumber
+            );
 
         }
 
       }
 
-    }
+      if (e.AddedFiles) {
+
+        for (const f of e.AddedFiles) {
+
+          if (!c.levels[f.Level])
+            c.levels[f.Level] = [];
+
+          c.levels[f.Level].push({
+
+            number: f.FileNumber,
+
+            size: f.FileSize,
+
+            smallest: cleanManifestKey(
+              f.SmallestIKey
+            ),
+
+            largest: cleanManifestKey(
+              f.LargestIKey
+            ),
+
+            blobFile:
+              f.OldestBlobFile ?? null
+
+          });
+
+        }
+
+      }
 
 
-    const deletions =
-      e.BlobFileDeletions ??
-      e.BlobFileDeletion;
+      if(e.BlobFileAdditions){
 
-    if (deletions) {
+        for(const b of e.BlobFileAdditions){
 
-      for (const b of deletions) {
+          c.blobs.push({
 
-        c.blobs = c.blobs.filter(
-          x => x.number !== b.BlobFileNumber
-        );
+            number:b.BlobFileNumber,
+
+            count:b.TotalBlobCount,
+
+            bytes:b.TotalBlobBytes,
+
+            garbageCount:0,
+
+            garbageBytes:0
+
+          });
+
+        }
+
+      }
+
+
+      if(e.BlobFileGarbages){
+
+        for(const b of e.BlobFileGarbages){
+
+          const existing =
+            c.blobs.find(
+              x=>x.number===b.BlobFileNumber
+            );
+
+
+          if(existing){
+
+            existing.garbageCount=
+              b.GarbageBlobCount;
+
+            existing.garbageBytes=
+              b.GarbageBlobBytes;
+
+          }
+
+        }
+
+      }
+
+
+      const deletions =
+        e.BlobFileDeletions ??
+        e.BlobFileDeletion;
+
+      if (deletions) {
+
+        for (const b of deletions) {
+
+          c.blobs = c.blobs.filter(
+            x => x.number !== b.BlobFileNumber
+          );
+
+        }
 
       }
 
