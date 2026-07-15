@@ -515,6 +515,6 @@ http
     }
   })
   .listen(PORT, () => {
-    console.log(`RockScope: http://localhost:${PORT}`);
+    console.log(`Rockspector: http://localhost:${PORT}`);
     console.log(`DB: ${DB}`);
   });
