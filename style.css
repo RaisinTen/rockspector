@@ -347,7 +347,7 @@ td pre {
 }
 
 .sst-title:hover {
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .sst-box {
@@ -356,6 +356,21 @@ td pre {
 }
 
 .sst-box:hover {
-  background: #eef6ff;
-  border-color: #4d90fe;
+  background: #27313a;
+  border-color: #6ea8fe;
+}
+
+.sst-box:hover .sst-title {
+  color: white;
+}
+
+.file-link {
+  color: #4da3ff;
+  text-decoration: none;
+  font-family: monospace;
+}
+
+.file-link:hover {
+  color: white;
+  text-decoration: underline;
 }

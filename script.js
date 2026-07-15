@@ -40,6 +40,28 @@ async function loadColumnFamilies() {
   };
 }
 
+function fileLink(name) {
+  if (!name) return "";
+
+  if (name.endsWith(".sst")) {
+    return `
+      <a href="#" class="file-link sst-link" data-file="${esc(name)}">
+        ${esc(name)}
+      </a>
+    `;
+  }
+
+  if (name.endsWith(".log")) {
+    return `
+      <a href="#" class="file-link wal-link" data-file="${esc(name)}">
+        ${esc(name)}
+      </a>
+    `;
+  }
+
+  return esc(name);
+}
+
 function esc(x) {
   return String(x ?? "")
     .replaceAll("&", "&amp;")
@@ -111,6 +133,16 @@ function formatCell(x) {
 
 function renderCell(value) {
   const text = formatCell(value);
+
+  if (typeof value === "string") {
+    if (value.endsWith(".sst") || value.endsWith(".log")) {
+      return `
+        <div class="cell">
+          ${fileLink(value)}
+        </div>
+      `;
+    }
+  }
 
   const limit = 150;
 
@@ -487,23 +519,23 @@ async function lsm() {
 
       for (const f of files) {
         html += `
-          <div class="sst-box" data-sst="${esc(f.name)}">
+          <div class="sst-box">
 
-          <div class="sst-title">
-            <strong>${esc(f.name)}</strong>
+            <div class="sst-title">
+              ${fileLink(f.name)}
+            </div>
+
+            <div>
+              ${formatBytes(f.size)}
+            </div>
+
+            <div class="range">
+              ${esc(f.smallest)}
+              →
+              ${esc(f.largest)}
+            </div>
+
           </div>
-
-          <div>
-            ${formatBytes(f.size)}
-          </div>
-
-          <div class="range">
-            ${esc(f.smallest)}
-            →
-            ${esc(f.largest)}
-          </div>
-
-        </div>
         `;
       }
 
@@ -609,11 +641,20 @@ globalThis.document.addEventListener("click", (e) => {
 });
 
 globalThis.document.addEventListener("click", (e) => {
-  const sst = e.target.closest("[data-sst]");
+  const sst = e.target.closest(".sst-link");
 
-  if (!sst) return;
+  if (sst) {
+    e.preventDefault();
+    showSst(sst.dataset.file);
+    return;
+  }
 
-  showSst(sst.dataset.sst);
+  const wal = e.target.closest(".wal-link");
+
+  if (wal) {
+    e.preventDefault();
+    showWal(wal.dataset.file);
+  }
 });
 
 $("#refresh").onclick = async () => {
