@@ -304,3 +304,48 @@ td pre {
   max-height: 5.5em;
   overflow: hidden;
 }
+
+.lsm-level {
+  margin-bottom: 25px;
+}
+
+.lsm-files {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sst-box {
+  background: #20242a;
+  border: 1px solid #444;
+  border-radius: 8px;
+
+  padding: 12px;
+
+  min-width: 180px;
+  max-width: 300px;
+
+  cursor: pointer;
+}
+
+.sst-box:hover {
+  border-color: #6ea8fe;
+}
+
+.range {
+  margin-top: 8px;
+
+  font-family: monospace;
+  font-size: 12px;
+
+  overflow: hidden;
+}
+
+.sst-title {
+  cursor: pointer;
+  color: #4da3ff;
+}
+
+.sst-title:hover {
+  text-decoration: underline;
+}

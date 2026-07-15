@@ -463,6 +463,75 @@ async function manifest() {
   view.innerHTML = html;
 }
 
+async function lsm() {
+  const m = await api("/api/manifest");
+
+  let html = "";
+
+  for (const cf of m.columnFamilies) {
+    html += `
+      <section class="card">
+        <h2>${esc(cf.name)}</h2>
+    `;
+
+    for (const [level, files] of Object.entries(cf.levels)) {
+      html += `
+        <div class="lsm-level">
+          <h3>
+            Level ${level}
+            (${files.length} files)
+          </h3>
+
+          <div class="lsm-files">
+      `;
+
+      for (const f of files) {
+        html += `
+          <div class="sst-box">
+            <div class="sst-title" data-sst="${esc(f.name)}">
+              <strong>${esc(f.name)}</strong>
+            </div>
+
+            <div>
+              ${formatBytes(f.size)}
+            </div>
+
+            <div class="range">
+              ${esc(f.smallest)}
+              →
+              ${esc(f.largest)}
+            </div>
+          </div>
+        `;
+      }
+
+      html += `
+          </div>
+        </div>
+      `;
+    }
+
+    html += "</section>";
+  }
+
+  view.innerHTML = html;
+}
+
+function formatBytes(n) {
+  if (!n) return "-";
+
+  const units = ["B", "KB", "MB", "GB"];
+
+  let i = 0;
+
+  while (n >= 1024 && i < units.length - 1) {
+    n /= 1024;
+    i++;
+  }
+
+  return `${n.toFixed(1)} ${units[i]}`;
+}
+
 async function refreshSidebar() {
   const [wal, sst] = await Promise.all([api("/api/wal"), api("/api/sst")]);
 
@@ -506,6 +575,7 @@ const pages = {
   wal,
   sst,
   manifest,
+  lsm,
 };
 
 globalThis.document.querySelectorAll("[data-page]").forEach((b) => {
@@ -534,6 +604,14 @@ globalThis.document.addEventListener("click", (e) => {
     cell.classList.remove("collapsed");
     btn.textContent = "Collapse";
   }
+});
+
+globalThis.document.addEventListener("click", (e) => {
+  const sst = e.target.closest("[data-sst]");
+
+  if (!sst) return;
+
+  showSst(sst.dataset.sst);
 });
 
 $("#refresh").onclick = async () => {
