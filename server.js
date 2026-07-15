@@ -6,8 +6,7 @@ import {
  parseWal,
  parseSstProperties,
  parseSstEntries,
- parseScan,
- parseManifest
+ parseScan
 } from "./parser.js";
 
 const DB=process.argv[2];
