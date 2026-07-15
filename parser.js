@@ -22,7 +22,6 @@ export function parseWal(text){
       const sequence=Number(headerMatch[1]);
       const batchCount=Number(headerMatch[2]);
       const recordSize=Number(headerMatch[3]);
-      const columnFamily=Number(headerMatch[4]);
 
 
       const firstType=headerMatch[5];
@@ -377,21 +376,23 @@ function isReadable(s){
   if(!s)
     return false;
 
-
-  let good=0;
-
+  let bad=0;
 
   for(const c of s){
 
     const n=c.charCodeAt(0);
 
-
-    if(n>=32 && n<=126)
-      good++;
+    if(
+      n < 32 &&
+      n !== 9 &&
+      n !== 10 &&
+      n !== 13
+    ){
+      bad++;
+    }
 
   }
 
-
-  return good/s.length>0.85;
+  return bad / s.length < 0.1;
 
 }

@@ -297,9 +297,12 @@ async function manifest(){
     if(c==="{"){
 
       // only start JSON objects that begin with EditNumber
-      const rest=out.slice(i,i+20);
+      const rest=out.slice(i,i+100);
 
-      if(depth===0 && rest.includes('"EditNumber"')){
+      if(
+        depth===0 &&
+        /"EditNumber"\s*:/.test(rest)
+      ){
         start=i;
         depth=1;
       }
@@ -383,7 +386,7 @@ async function manifest(){
 
 function cleanManifestKey(x){
 
-  if(!x)
+  if(x == null)
     return "";
 
   return String(x)
@@ -564,7 +567,8 @@ function normalizeManifest(edits){
 
       const deletions =
         e.BlobFileDeletions ??
-        e.BlobFileDeletion;
+        e.BlobFileDeletion ??
+        e.DeletedBlobFiles;
 
       if (deletions) {
 
