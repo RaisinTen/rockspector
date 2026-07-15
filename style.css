@@ -294,6 +294,7 @@ td pre {
   margin: 0;
   white-space: pre-wrap;
   word-break: break-all;
+  white-space: pre-wrap;
   font:
     12px ui-monospace,
     monospace;

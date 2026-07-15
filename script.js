@@ -111,23 +111,22 @@ function formatCell(x) {
 function renderCell(value) {
   const text = formatCell(value);
 
-  if (text.length <= 150) {
+  const limit = 150;
+
+  if (text.length <= limit) {
     return `
-            <div class="cell">
-                <div class="cell-text">${esc(text)}</div>
-            </div>
-        `;
+      <div class="cell">
+        <div class="cell-text">${esc(text)}</div>
+      </div>
+    `;
   }
 
   return `
-        <div class="cell collapsed">
-            <div class="cell-text">${esc(text)}</div>
-
-            <button class="cell-toggle">
-                Show full (${text.length} chars)
-            </button>
-        </div>
-    `;
+    <div class="cell collapsed" data-full="${encodeURIComponent(text)}">
+      <div class="cell-text">${esc(text.slice(0, limit))}<span class="ellipsis">...</span></div>
+      <button class="cell-toggle">Show full (${text.length} chars)</button>
+    </div>
+  `;
 }
 
 function table(rows) {
@@ -449,13 +448,21 @@ globalThis.document.addEventListener("click", (e) => {
 
   if (!btn) return;
 
-  const cell = btn.parentElement;
+  const cell = btn.closest(".cell");
+  const textDiv = cell.querySelector(".cell-text");
+  const full = decodeURIComponent(cell.dataset.full);
 
-  cell.classList.toggle("collapsed");
+  const expanded = !cell.classList.contains("collapsed");
 
-  btn.textContent = cell.classList.contains("collapsed")
-    ? "Show full"
-    : "Collapse";
+  if (expanded) {
+    textDiv.textContent = full.slice(0, 150) + "...";
+    cell.classList.add("collapsed");
+    btn.textContent = `Show full (${full.length} chars)`;
+  } else {
+    textDiv.textContent = full;
+    cell.classList.remove("collapsed");
+    btn.textContent = "Collapse";
+  }
 });
 
 $("#refresh").onclick = async () => {
