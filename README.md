@@ -36,6 +36,12 @@ Open any RocksDB database:
 rockspector /path/to/db
 ```
 
+Or pass a custom decoder:
+
+```bash
+rockspector /path/to/db --decoder ./example-decoder.js
+```
+
 Rockspector will start a local web server and print something like:
 
 ```text

@@ -4,19 +4,36 @@ import http from "node:http";
 import fs from "node:fs";
 import { RocksDB } from "./rocksdb.js";
 
-const DB = process.argv[2];
+const args = process.argv.slice(2);
+
+const DB = args[0];
+const decoderPath = args.includes("--decoder")
+  ? args[args.indexOf("--decoder") + 1]
+  : null;
+
 if (!DB) {
-  console.error(`Use: ./rockspector.js /path/to/db`);
+  console.error(
+    `Use: ./rockspector.js /path/to/db [--decoder ./example-decoder.js]`,
+  );
   process.exit(1);
 }
 if (!fs.existsSync(DB)) {
   console.error(`Missing DB: ${DB}`);
   process.exit(1);
 }
+if (decoderPath && !fs.existsSync(decoderPath)) {
+  console.error(`Missing decoder: ${decoderPath}`);
+  process.exit(1);
+}
 
 const PORT = process.env.PORT || 0;
 
-const db = new RocksDB(DB);
+let decoder = null;
+if (decoderPath) {
+  const mod = await import(decoderPath);
+  decoder = mod.default ?? mod.decoder ?? mod;
+}
+const db = new RocksDB(DB, { decoder });
 
 function json(res, data) {
   res.writeHead(200, {

@@ -9,8 +9,34 @@ import {
 } from "./parser.js";
 
 export class RocksDB {
-  constructor(dbPath) {
+  constructor(dbPath, { decoder = null } = {}) {
     this.dbPath = dbPath;
+    this.decoder = decoder;
+    this.context = {
+      dbPath,
+      files: () => this.files(),
+      columnFamilies: () => this.columnFamilies(),
+    };
+  }
+
+  async applyDecoder(entries) {
+    if (!this.decoder) return entries;
+
+    return await Promise.all(
+      entries.map(async (entry) => {
+        try {
+          return {
+            ...entry,
+            decoded: await this.decoder(this.context, entry),
+          };
+        } catch (error) {
+          return {
+            ...entry,
+            decodeError: error.message,
+          };
+        }
+      }),
+    );
   }
 
   files() {
@@ -123,9 +149,13 @@ export class RocksDB {
       cf,
     );
 
+    const entries = parseScan(out);
+
+    const decoded = await this.applyDecoder(entries);
+
     return {
       columnFamily: cf,
-      entries: parseScan(out),
+      entries: decoded,
     };
   }
 
@@ -139,7 +169,7 @@ export class RocksDB {
       5 * 1024 * 1024,
     );
 
-    const rows = parseWal(out);
+    const rows = await this.applyDecoder(parseWal(out));
 
     return {
       file: name,
@@ -173,7 +203,7 @@ export class RocksDB {
       5 * 1024 * 1024,
     );
 
-    const entries = parseSstEntries(out);
+    const entries = await this.applyDecoder(parseSstEntries(out));
 
     return {
       file: name,
