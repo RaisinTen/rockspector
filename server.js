@@ -20,6 +20,8 @@ function run(cmd,args=[],limit=0){
     const p=spawn(cmd,args);
     let out="",err="";
 
+    p.stdout.setEncoding("utf8");
+
     p.stdout.on("data",d=>{
       if(limit&&out.length>=limit){
         p.kill("SIGTERM");
@@ -31,6 +33,8 @@ function run(cmd,args=[],limit=0){
         p.kill("SIGTERM");
       }
     });
+
+    p.stderr.setEncoding("utf8");
 
     p.stderr.on("data",d=>err+=d);
 
