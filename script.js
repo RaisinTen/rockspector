@@ -15,6 +15,7 @@ async function api(url) {
 }
 
 let currentCF = "default";
+let currentKeyLimit = 100;
 
 async function loadColumnFamilies() {
   const cfs = await api("/api/column-families");
@@ -201,16 +202,34 @@ async function files() {
 }
 
 async function keys() {
-  const limit = 100;
+  currentKeyLimit = 100;
 
+  await loadKeys();
+}
+
+async function loadKeys() {
   const k = await api(
-    `/api/keys?limit=${limit}&cf=${encodeURIComponent(currentCF)}`,
+    `/api/keys?limit=${currentKeyLimit}&cf=${encodeURIComponent(currentCF)}`,
   );
 
   view.innerHTML = card(
-    `First ${limit} keys (${k.columnFamily})`,
-    table(k.entries),
+    `First ${currentKeyLimit} keys (${k.columnFamily})`,
+    `
+      ${table(k.entries)}
+
+      <div class="action">
+        <button id="moreKeys">
+          Load more
+        </button>
+      </div>
+    `,
   );
+
+  $("#moreKeys").onclick = async () => {
+    currentKeyLimit += 100;
+
+    await loadKeys();
+  };
 }
 
 async function wal() {
