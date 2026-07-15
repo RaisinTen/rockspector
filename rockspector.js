@@ -348,5 +348,4 @@ server.listen(PORT, () => {
   const port = server.address().port;
 
   console.log(`Rockspector: http://localhost:${port}`);
-  console.log(`DB: ${DB}`);
 });

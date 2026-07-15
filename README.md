@@ -40,7 +40,6 @@ Rockspector will start a local web server and print something like:
 
 ```text
 Rockspector: http://localhost:51342
-DB: /path/to/db
 ```
 
 Open the URL in your browser.
