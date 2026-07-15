@@ -16,11 +16,11 @@ Internally it wraps the standard `rocksdb_ldb` and `rocksdb_sst_dump` tools.
 
 ## Requirements
 
-- Node.js 22+
-- `rocksdb_ldb`
-- `rocksdb_sst_dump`
+Install rocksdb:
 
-Both RocksDB tools must be available on your `PATH`.
+```bash
+brew install rocksdb
+```
 
 ## Installation
 
