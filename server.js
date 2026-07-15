@@ -8,12 +8,15 @@ import {
   parseSstEntries,
   parseScan,
 } from "./parser.js";
+import { RocksDB } from "./rocksdb.js";
 
 const DB = process.argv[2];
 if (!DB) throw Error(`Use: node server.js /path/to/db`);
 if (!fs.existsSync(DB)) throw Error(`Missing DB: ${DB}`);
 
 const PORT = process.env.PORT || 0;
+
+const db = new RocksDB(DB);
 
 function run(cmd, args = [], limit = 0) {
   return new Promise((resolve, reject) => {
@@ -77,19 +80,8 @@ function file(res, name, type) {
   res.end(fs.readFileSync(name));
 }
 
-function files() {
-  return fs.readdirSync(DB).map((name) => {
-    const s = fs.statSync(path.join(DB, name));
-    return {
-      name,
-      size: s.size,
-      modified: s.mtime,
-    };
-  });
-}
-
 function walFiles() {
-  return files().filter((x) => x.name.endsWith(".log"));
+  return db.files().filter((x) => x.name.endsWith(".log"));
 }
 
 async function columnFamilies() {
@@ -102,11 +94,6 @@ async function columnFamilies() {
       ? match[1].split(",").map((s) => s.trim())
       : [];
 
-    // return out
-    //   .split("\n")
-    //   .map(x=>x.trim())
-    //   .filter(Boolean);
-
     return columnFamilies;
   } catch {
     return ["default"];
@@ -114,7 +101,7 @@ async function columnFamilies() {
 }
 
 function sstFiles() {
-  return files().filter((x) => x.name.endsWith(".sst"));
+  return db.files().filter((x) => x.name.endsWith(".sst"));
 }
 
 async function sstEntries(name, limit = 100) {
@@ -145,7 +132,7 @@ async function prop(name) {
 async function summary() {
   return {
     database: DB,
-    files: files().length,
+    files: db.files().length,
     wal: walFiles().length,
     sst: sstFiles().length,
     stats: {
@@ -427,93 +414,86 @@ function normalizeManifest(edits) {
   };
 }
 
-const server = http
-  .createServer(async (req, res) => {
-    try {
-      const u = new URL(req.url, "http://localhost");
+const server = http.createServer(async (req, res) => {
+  try {
+    const u = new URL(req.url, "http://localhost");
 
-      if (u.pathname === "/") {
-        return file(res, "index.html", "text/html");
-      }
-
-      if (u.pathname === "/style.css") {
-        return file(res, "style.css", "text/css");
-      }
-
-      if (u.pathname === "/script.js") {
-        return file(res, "script.js", "application/javascript");
-      }
-
-      if (u.pathname === "/api/column-families") {
-        return json(res, await columnFamilies());
-      }
-
-      if (u.pathname === "/api/summary") return json(res, await summary());
-
-      if (u.pathname === "/api/files") return json(res, files());
-
-      if (u.pathname === "/api/keys") {
-        return json(
-          res,
-          await keys(
-            Number(u.searchParams.get("limit") || 100),
-            u.searchParams.get("cf") || "default",
-          ),
-        );
-      }
-
-      if (u.pathname === "/api/wal") return json(res, walFiles());
-
-      if (u.pathname.startsWith("/api/wal/")) {
-        return json(
-          res,
-          await walPreview(
-            decodeURIComponent(u.pathname.slice(9)),
-            Number(u.searchParams.get("limit") || 500),
-          ),
-        );
-      }
-
-      if (u.pathname === "/api/manifest") {
-        const manifestData = await manifest();
-
-        const normalizedManifest = normalizeManifest(manifestData);
-
-        return json(res, normalizedManifest);
-      }
-
-      if (
-        u.pathname.startsWith("/api/sst/") &&
-        u.pathname.endsWith("/entries")
-      ) {
-        const name = decodeURIComponent(
-          u.pathname.slice(9).replace("/entries", ""),
-        );
-
-        return json(
-          res,
-          await sstEntries(name, Number(u.searchParams.get("limit") || 100)),
-        );
-      }
-
-      if (u.pathname === "/api/sst") return json(res, sstFiles());
-
-      if (u.pathname.startsWith("/api/sst/")) {
-        return json(
-          res,
-          await sstInfo(decodeURIComponent(u.pathname.slice(9))),
-        );
-      }
-
-      res.writeHead(404);
-      res.end();
-    } catch (e) {
-      res.writeHead(500, {
-        "content-type": "text/plain",
-      });
-      res.end(e.stack);
+    if (u.pathname === "/") {
+      return file(res, "index.html", "text/html");
     }
-  })
+
+    if (u.pathname === "/style.css") {
+      return file(res, "style.css", "text/css");
+    }
+
+    if (u.pathname === "/script.js") {
+      return file(res, "script.js", "application/javascript");
+    }
+
+    if (u.pathname === "/api/column-families") {
+      return json(res, await columnFamilies());
+    }
+
+    if (u.pathname === "/api/summary") return json(res, await summary());
+
+    if (u.pathname === "/api/files") return json(res, db.files());
+
+    if (u.pathname === "/api/keys") {
+      return json(
+        res,
+        await keys(
+          Number(u.searchParams.get("limit") || 100),
+          u.searchParams.get("cf") || "default",
+        ),
+      );
+    }
+
+    if (u.pathname === "/api/wal") return json(res, walFiles());
+
+    if (u.pathname.startsWith("/api/wal/")) {
+      return json(
+        res,
+        await walPreview(
+          decodeURIComponent(u.pathname.slice(9)),
+          Number(u.searchParams.get("limit") || 500),
+        ),
+      );
+    }
+
+    if (u.pathname === "/api/manifest") {
+      const manifestData = await manifest();
+
+      const normalizedManifest = normalizeManifest(manifestData);
+
+      return json(res, normalizedManifest);
+    }
+
+    if (u.pathname.startsWith("/api/sst/") && u.pathname.endsWith("/entries")) {
+      const name = decodeURIComponent(
+        u.pathname.slice(9).replace("/entries", ""),
+      );
+
+      return json(
+        res,
+        await sstEntries(name, Number(u.searchParams.get("limit") || 100)),
+      );
+    }
+
+    if (u.pathname === "/api/sst") return json(res, sstFiles());
+
+    if (u.pathname.startsWith("/api/sst/")) {
+      return json(res, await sstInfo(decodeURIComponent(u.pathname.slice(9))));
+    }
+
+    res.writeHead(404);
+    res.end();
+  } catch (e) {
+    res.writeHead(500, {
+      "content-type": "text/plain",
+    });
+    res.end(e.stack);
+  }
+});
 
 server.listen(PORT, () => {
   const port = server.address().port;
