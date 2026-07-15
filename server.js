@@ -1,12 +1,5 @@
 import http from "node:http";
 import fs from "node:fs";
-import path from "node:path";
-import {
-  parseWal,
-  parseSstProperties,
-  parseSstEntries,
-  parseScan,
-} from "./parser.js";
 import { RocksDB } from "./rocksdb.js";
 
 const DB = process.argv[2];
@@ -24,93 +17,11 @@ function json(res, data) {
   res.end(JSON.stringify(data, null, 2));
 }
 
-function text(res, data) {
-  res.writeHead(200, {
-    "content-type": "text/plain",
-  });
-  res.end(data);
-}
-
 function file(res, name, type) {
   res.writeHead(200, {
     "content-type": type,
   });
   res.end(fs.readFileSync(name));
-}
-
-async function columnFamilies() {
-  try {
-    const out = await db.ldb(["list_column_families"]);
-
-    const match = out.match(/\{([^}]+)\}/);
-
-    const columnFamilies = match
-      ? match[1].split(",").map((s) => s.trim())
-      : [];
-
-    return columnFamilies;
-  } catch {
-    return ["default"];
-  }
-}
-
-async function sstEntries(name, limit = 100) {
-  const out = await db.run(
-    "rocksdb_sst_dump",
-    [`--file=${path.join(DB, name)}`, "--command=scan", "--output_hex"],
-    5 * 1024 * 1024,
-  );
-
-  const entries = parseSstEntries(out);
-
-  return {
-    file: name,
-    count: entries.length,
-    entries: entries.slice(0, limit),
-    truncated: entries.length > limit,
-  };
-}
-
-async function keys(limit = 100, cf = "default") {
-  const out = await db.ldb(
-    ["scan", "--hex", `--max_keys=${limit}`],
-    1024 * 1024,
-    cf,
-  );
-
-  return {
-    columnFamily: cf,
-    entries: parseScan(out),
-  };
-}
-
-async function walPreview(name, limit = 500) {
-  const out = await db.ldb(
-    ["dump_wal", `--walfile=${path.join(DB, name)}`, "--print_value"],
-    5 * 1024 * 1024,
-  );
-
-  const rows = parseWal(out);
-
-  return {
-    file: name,
-    count: rows.length,
-    rows: rows.slice(0, limit),
-    truncated: rows.length > limit,
-  };
-}
-
-async function sstInfo(name) {
-  const text = await db.run(
-    "rocksdb_sst_dump",
-    [`--file=${path.join(DB, name)}`, "--show_properties"],
-    2 * 1024 * 1024,
-  );
-
-  return {
-    file: name,
-    ...parseSstProperties(text),
-  };
 }
 
 async function manifest() {
@@ -358,7 +269,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (u.pathname === "/api/column-families") {
-      return json(res, await columnFamilies());
+      return json(res, await db.columnFamilies());
     }
 
     if (u.pathname === "/api/summary") return json(res, await db.summary());
@@ -368,7 +279,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === "/api/keys") {
       return json(
         res,
-        await keys(
+        await db.keys(
           Number(u.searchParams.get("limit") || 100),
           u.searchParams.get("cf") || "default",
         ),
@@ -380,7 +291,7 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname.startsWith("/api/wal/")) {
       return json(
         res,
-        await walPreview(
+        await db.walPreview(
           decodeURIComponent(u.pathname.slice(9)),
           Number(u.searchParams.get("limit") || 500),
         ),
@@ -402,14 +313,17 @@ const server = http.createServer(async (req, res) => {
 
       return json(
         res,
-        await sstEntries(name, Number(u.searchParams.get("limit") || 100)),
+        await db.sstEntries(name, Number(u.searchParams.get("limit") || 100)),
       );
     }
 
     if (u.pathname === "/api/sst") return json(res, db.sstFiles());
 
     if (u.pathname.startsWith("/api/sst/")) {
-      return json(res, await sstInfo(decodeURIComponent(u.pathname.slice(9))));
+      return json(
+        res,
+        await db.sstInfo(decodeURIComponent(u.pathname.slice(9))),
+      );
     }
 
     res.writeHead(404);

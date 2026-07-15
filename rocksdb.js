@@ -1,6 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import {
+  parseWal,
+  parseSstProperties,
+  parseSstEntries,
+  parseScan,
+} from "./parser.js";
 
 export class RocksDB {
   path;
@@ -93,6 +99,85 @@ export class RocksDB {
         sstSize: await this.prop("rocksdb.total-sst-files-size"),
         level0: await this.prop("rocksdb.num-files-at-level0"),
       },
+    };
+  }
+
+  async columnFamilies() {
+    try {
+      const out = await this.ldb(["list_column_families"]);
+
+      const match = out.match(/\{([^}]+)\}/);
+
+      const columnFamilies = match
+        ? match[1].split(",").map((s) => s.trim())
+        : [];
+
+      return columnFamilies;
+    } catch {
+      return ["default"];
+    }
+  }
+
+  async keys(limit = 100, cf = "default") {
+    const out = await this.ldb(
+      ["scan", "--hex", `--max_keys=${limit}`],
+      1024 * 1024,
+      cf,
+    );
+
+    return {
+      columnFamily: cf,
+      entries: parseScan(out),
+    };
+  }
+
+  async walPreview(name, limit = 500) {
+    const out = await this.ldb(
+      ["dump_wal", `--walfile=${path.join(this.path, name)}`, "--print_value"],
+      5 * 1024 * 1024,
+    );
+
+    const rows = parseWal(out);
+
+    return {
+      file: name,
+      count: rows.length,
+      rows: rows.slice(0, limit),
+      truncated: rows.length > limit,
+    };
+  }
+
+  async sstInfo(name) {
+    const text = await this.run(
+      "rocksdb_sst_dump",
+      [`--file=${path.join(this.path, name)}`, "--show_properties"],
+      2 * 1024 * 1024,
+    );
+
+    return {
+      file: name,
+      ...parseSstProperties(text),
+    };
+  }
+
+  async sstEntries(name, limit = 100) {
+    const out = await this.run(
+      "rocksdb_sst_dump",
+      [
+        `--file=${path.join(this.path, name)}`,
+        "--command=scan",
+        "--output_hex",
+      ],
+      5 * 1024 * 1024,
+    );
+
+    const entries = parseSstEntries(out);
+
+    return {
+      file: name,
+      count: entries.length,
+      entries: entries.slice(0, limit),
+      truncated: entries.length > limit,
     };
   }
 }
