@@ -427,6 +427,12 @@ function normalizeManifest(edits){
     const cf=e.ColumnFamily;
 
 
+    if (e.ColumnFamilyDrop) {
+      delete columnFamilies[cf];
+      continue;
+    }
+
+
     if(e.ColumnFamilyAdd){
 
       columnFamilies[cf]={
@@ -463,25 +469,42 @@ function normalizeManifest(edits){
       c.logNumber=e.LogNumber;
 
 
-    if(e.AddedFiles){
+    if (e.DeletedFiles) {
 
-      for(const f of e.AddedFiles){
+      for (const f of e.DeletedFiles) {
 
-        if(!c.levels[f.Level])
-          c.levels[f.Level]=[];
+        const files = c.levels[f.Level];
 
+        if (!files)
+          continue;
+
+        c.levels[f.Level] =
+          files.filter(
+            x => x.number !== f.FileNumber
+          );
+
+      }
+
+    }
+
+    if (e.AddedFiles) {
+
+      for (const f of e.AddedFiles) {
+
+        if (!c.levels[f.Level])
+          c.levels[f.Level] = [];
 
         c.levels[f.Level].push({
 
-          number:f.FileNumber,
+          number: f.FileNumber,
 
-          size:f.FileSize,
+          size: f.FileSize,
 
-          smallest:cleanManifestKey(
+          smallest: cleanManifestKey(
             f.SmallestIKey
           ),
 
-          largest:cleanManifestKey(
+          largest: cleanManifestKey(
             f.LargestIKey
           ),
 
@@ -537,6 +560,23 @@ function normalizeManifest(edits){
             b.GarbageBlobBytes;
 
         }
+
+      }
+
+    }
+
+
+    const deletions =
+      e.BlobFileDeletions ??
+      e.BlobFileDeletion;
+
+    if (deletions) {
+
+      for (const b of deletions) {
+
+        c.blobs = c.blobs.filter(
+          x => x.number !== b.BlobFileNumber
+        );
 
       }
 
