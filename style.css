@@ -273,3 +273,23 @@ td pre{
 .data-table td{
   max-width:400px;
 }
+
+.cell{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    margin:0;
+    padding:0;
+}
+
+.cell-text{
+    margin:0;
+    white-space:pre-wrap;
+    word-break:break-all;
+    font:12px ui-monospace,monospace;
+}
+
+.cell.collapsed .cell-text{
+    max-height:5.5em;
+    overflow:hidden;
+}

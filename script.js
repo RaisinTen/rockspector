@@ -90,8 +90,8 @@ function formatCell(x){
   if(x?.binary){
 
     return (
-      `[binary ${x.bytes} bytes]\n`+
-      (x.hex || x.preview || "").slice(0,120)
+      `[binary ${x.bytes} bytes]\n` +
+      (x.hex || x.preview || "")
     );
 
   }
@@ -106,8 +106,7 @@ function formatCell(x){
 
     return (
       `[binary ${x.bytes} bytes]\n`+
-      x.hex.slice(0,120)+
-      (x.hex.length>120?"...":"")
+      x.hex
     );
 
   }
@@ -154,7 +153,6 @@ function formatCell(x){
       return (
         `[binary ${x.length} chars]\n`+
         [...x]
-          .slice(0,80)
           .map(c=>{
 
             const n=c.charCodeAt(0);
@@ -189,6 +187,30 @@ function formatCell(x){
 }
 
 
+function renderCell(value){
+
+    const text = formatCell(value);
+
+    if(text.length <= 150){
+        return `
+            <div class="cell">
+                <div class="cell-text">${esc(text)}</div>
+            </div>
+        `;
+    }
+
+    return `
+        <div class="cell collapsed">
+            <div class="cell-text">${esc(text)}</div>
+
+            <button class="cell-toggle">
+                Show full (${text.length} chars)
+            </button>
+        </div>
+    `;
+}
+
+
 function table(rows){
 
   if(!rows || !rows.length)
@@ -214,7 +236,7 @@ function table(rows){
     out+="<tr>";
 
     for(const c of cols)
-      out+=`<td>${esc(formatCell(r[c]))}</td>`;
+      out+=`<td>${renderCell(r[c])}</td>`;
 
     out+="</tr>";
 
@@ -633,6 +655,25 @@ document
     pages[b.dataset.page]();
 
   };
+
+});
+
+
+document.addEventListener("click",e=>{
+
+    const btn=e.target.closest(".cell-toggle");
+
+    if(!btn)
+        return;
+
+    const cell=btn.parentElement;
+
+    cell.classList.toggle("collapsed");
+
+    btn.textContent=
+        cell.classList.contains("collapsed")
+        ? "Show full"
+        : "Collapse";
 
 });
 
