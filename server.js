@@ -80,10 +80,6 @@ function file(res, name, type) {
   res.end(fs.readFileSync(name));
 }
 
-function walFiles() {
-  return db.files().filter((x) => x.name.endsWith(".log"));
-}
-
 async function columnFamilies() {
   try {
     const out = await ldb(["list_column_families"]);
@@ -98,10 +94,6 @@ async function columnFamilies() {
   } catch {
     return ["default"];
   }
-}
-
-function sstFiles() {
-  return db.files().filter((x) => x.name.endsWith(".sst"));
 }
 
 async function sstEntries(name, limit = 100) {
@@ -133,8 +125,8 @@ async function summary() {
   return {
     database: DB,
     files: db.files().length,
-    wal: walFiles().length,
-    sst: sstFiles().length,
+    wal: db.walFiles().length,
+    sst: db.sstFiles().length,
     stats: {
       keys: await prop("rocksdb.estimate-num-keys"),
       memtable: await prop("rocksdb.cur-size-active-mem-table"),
@@ -448,7 +440,7 @@ const server = http.createServer(async (req, res) => {
       );
     }
 
-    if (u.pathname === "/api/wal") return json(res, walFiles());
+    if (u.pathname === "/api/wal") return json(res, db.walFiles());
 
     if (u.pathname.startsWith("/api/wal/")) {
       return json(
@@ -479,7 +471,7 @@ const server = http.createServer(async (req, res) => {
       );
     }
 
-    if (u.pathname === "/api/sst") return json(res, sstFiles());
+    if (u.pathname === "/api/sst") return json(res, db.sstFiles());
 
     if (u.pathname.startsWith("/api/sst/")) {
       return json(res, await sstInfo(decodeURIComponent(u.pathname.slice(9))));

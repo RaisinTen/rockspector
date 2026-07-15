@@ -18,4 +18,12 @@ export class RocksDB {
       };
     });
   }
+
+  walFiles() {
+    return this.files().filter((x) => x.name.endsWith(".log"));
+  }
+
+  sstFiles() {
+    return this.files().filter((x) => x.name.endsWith(".sst"));
+  }
 }
