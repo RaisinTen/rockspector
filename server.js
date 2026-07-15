@@ -1,7 +1,6 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
 import {
   parseWal,
   parseSstProperties,
@@ -17,47 +16,6 @@ if (!fs.existsSync(DB)) throw Error(`Missing DB: ${DB}`);
 const PORT = process.env.PORT || 0;
 
 const db = new RocksDB(DB);
-
-function run(cmd, args = [], limit = 0) {
-  return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args);
-    let out = "",
-      err = "";
-
-    p.stdout.setEncoding("utf8");
-
-    p.stdout.on("data", (d) => {
-      if (limit && out.length >= limit) {
-        p.kill("SIGTERM");
-        return;
-      }
-      out += d;
-      if (limit && out.length > limit) {
-        out = out.slice(0, limit);
-        p.kill("SIGTERM");
-      }
-    });
-
-    p.stderr.setEncoding("utf8");
-
-    p.stderr.on("data", (d) => (err += d));
-
-    p.on("error", reject);
-
-    p.on("close", (code) => {
-      if (code !== 0 && !out) reject(Error(err || `exit ${code}`));
-      else resolve(out);
-    });
-  });
-}
-
-function ldb(args = [], limit = 0, cf = null) {
-  const extra = [];
-
-  if (cf) extra.push(`--column_family=${cf}`);
-
-  return run("rocksdb_ldb", [`--db=${DB}`, ...extra, ...args], limit);
-}
 
 function json(res, data) {
   res.writeHead(200, {
@@ -82,7 +40,7 @@ function file(res, name, type) {
 
 async function columnFamilies() {
   try {
-    const out = await ldb(["list_column_families"]);
+    const out = await db.ldb(["list_column_families"]);
 
     const match = out.match(/\{([^}]+)\}/);
 
@@ -97,7 +55,7 @@ async function columnFamilies() {
 }
 
 async function sstEntries(name, limit = 100) {
-  const out = await run(
+  const out = await db.run(
     "rocksdb_sst_dump",
     [`--file=${path.join(DB, name)}`, "--command=scan", "--output_hex"],
     5 * 1024 * 1024,
@@ -113,31 +71,8 @@ async function sstEntries(name, limit = 100) {
   };
 }
 
-async function prop(name) {
-  try {
-    return (await ldb(["get_property", name])).trim();
-  } catch {
-    return null;
-  }
-}
-
-async function summary() {
-  return {
-    database: DB,
-    files: db.files().length,
-    wal: db.walFiles().length,
-    sst: db.sstFiles().length,
-    stats: {
-      keys: await prop("rocksdb.estimate-num-keys"),
-      memtable: await prop("rocksdb.cur-size-active-mem-table"),
-      sstSize: await prop("rocksdb.total-sst-files-size"),
-      level0: await prop("rocksdb.num-files-at-level0"),
-    },
-  };
-}
-
 async function keys(limit = 100, cf = "default") {
-  const out = await ldb(
+  const out = await db.ldb(
     ["scan", "--hex", `--max_keys=${limit}`],
     1024 * 1024,
     cf,
@@ -150,7 +85,7 @@ async function keys(limit = 100, cf = "default") {
 }
 
 async function walPreview(name, limit = 500) {
-  const out = await ldb(
+  const out = await db.ldb(
     ["dump_wal", `--walfile=${path.join(DB, name)}`, "--print_value"],
     5 * 1024 * 1024,
   );
@@ -166,7 +101,7 @@ async function walPreview(name, limit = 500) {
 }
 
 async function sstInfo(name) {
-  const text = await run(
+  const text = await db.run(
     "rocksdb_sst_dump",
     [`--file=${path.join(DB, name)}`, "--show_properties"],
     2 * 1024 * 1024,
@@ -179,7 +114,7 @@ async function sstInfo(name) {
 }
 
 async function manifest() {
-  const out = await ldb(["manifest_dump", "--json"], 20 * 1024 * 1024);
+  const out = await db.ldb(["manifest_dump", "--json"], 20 * 1024 * 1024);
 
   const edits = [];
 
@@ -426,7 +361,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, await columnFamilies());
     }
 
-    if (u.pathname === "/api/summary") return json(res, await summary());
+    if (u.pathname === "/api/summary") return json(res, await db.summary());
 
     if (u.pathname === "/api/files") return json(res, db.files());
 
