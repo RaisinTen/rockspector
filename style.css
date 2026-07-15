@@ -104,16 +104,20 @@ hr {
   margin: 14px 0 6px;
 }
 
+/* Sidebar file links */
+
 .tree a,
 #wal-list a,
 #sst-list a {
   display: block;
   padding: 5px 0;
-  color: #78bfff;
+  color: #4da3ff;
   text-decoration: none;
+  font-family: monospace;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: color 0.15s;
 }
 
 .tree a:hover,
@@ -121,6 +125,8 @@ hr {
 #sst-list a:hover {
   color: white;
 }
+
+/* Cards */
 
 .card {
   background: #1d1d1d;
@@ -134,6 +140,8 @@ hr {
   margin: 0 0 14px;
   font-size: 18px;
 }
+
+/* Stats */
 
 .grid {
   display: grid;
@@ -158,9 +166,12 @@ hr {
   margin-top: 8px;
 }
 
+/* Tables */
+
 table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 
 th {
@@ -172,11 +183,44 @@ th,
 td {
   padding: 8px;
   border-bottom: 1px solid #333;
+  vertical-align: top;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-all;
+  white-space: pre-wrap;
 }
 
 tr:hover td {
   background: #222;
 }
+
+.data-table td {
+  max-width: 400px;
+}
+
+/* Cells */
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cell-text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font:
+    12px ui-monospace,
+    monospace;
+}
+
+.cell.collapsed .cell-text {
+  max-height: 5.5em;
+  overflow: hidden;
+}
+
+/* Code */
 
 pre {
   margin: 0;
@@ -191,6 +235,8 @@ pre {
     12px ui-monospace,
     monospace;
 }
+
+/* Status */
 
 .loading {
   color: #999;
@@ -221,89 +267,7 @@ pre {
   margin-right: 8px;
 }
 
-.level {
-  margin: 18px 0;
-}
-
-.level-title {
-  color: #aaa;
-  margin-bottom: 8px;
-}
-
-.sst-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.sst-box {
-  background: #202b33;
-  border: 1px solid #405866;
-  padding: 12px;
-  border-radius: 8px;
-  min-width: 120px;
-}
-
-::-webkit-scrollbar {
-  width: 10px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #444;
-}
-
-::-webkit-scrollbar-track {
-  background: #1a1a1a;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-
-th,
-td {
-  padding: 8px;
-  border-bottom: 1px solid #333;
-  vertical-align: top;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  word-break: break-all;
-  white-space: pre-wrap;
-}
-
-td pre {
-  max-width: 100%;
-  overflow: auto;
-}
-
-.data-table td {
-  max-width: 400px;
-}
-
-.cell {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-}
-
-.cell-text {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-all;
-  white-space: pre-wrap;
-  font:
-    12px ui-monospace,
-    monospace;
-}
-
-.cell.collapsed .cell-text {
-  max-height: 5.5em;
-  overflow: hidden;
-}
+/* LSM */
 
 .lsm-level {
   margin-bottom: 25px;
@@ -319,38 +283,9 @@ td pre {
   background: #20242a;
   border: 1px solid #444;
   border-radius: 8px;
-
   padding: 12px;
-
   min-width: 180px;
   max-width: 300px;
-
-  cursor: pointer;
-}
-
-.sst-box:hover {
-  border-color: #6ea8fe;
-}
-
-.range {
-  margin-top: 8px;
-
-  font-family: monospace;
-  font-size: 12px;
-
-  overflow: hidden;
-}
-
-.sst-title {
-  cursor: pointer;
-  color: #4da3ff;
-}
-
-.sst-title:hover {
-  text-decoration: none;
-}
-
-.sst-box {
   cursor: pointer;
   transition: 0.15s;
 }
@@ -360,9 +295,24 @@ td pre {
   border-color: #6ea8fe;
 }
 
+.sst-title {
+  color: #4da3ff;
+  font-family: monospace;
+  transition: color 0.15s;
+}
+
 .sst-box:hover .sst-title {
   color: white;
 }
+
+.range {
+  margin-top: 8px;
+  font-family: monospace;
+  font-size: 12px;
+  overflow: hidden;
+}
+
+/* Explicit file links */
 
 .file-link {
   color: #4da3ff;
@@ -372,5 +322,18 @@ td pre {
 
 .file-link:hover {
   color: white;
-  text-decoration: underline;
+}
+
+/* Scrollbars */
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #444;
+}
+
+::-webkit-scrollbar-track {
+  background: #1a1a1a;
 }
