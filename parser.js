@@ -144,24 +144,28 @@ export function parseSstProperties(text) {
     let m;
 
     m = l.match(/# entries:\s*(\d+)/);
-
     if (m) out.entries = Number(m[1]);
 
     m = l.match(/# data blocks:\s*(\d+)/);
-
     if (m) out.dataBlocks = Number(m[1]);
 
     m = l.match(/raw key size:\s*(\d+)/);
-
     if (m) out.rawKeySize = Number(m[1]);
 
     m = l.match(/raw value size:\s*(\d+)/);
-
     if (m) out.rawValueSize = Number(m[1]);
 
-    m = l.match(/compression:\s*(.+)/);
-
+    m = l.match(/SST file compression algo:\s*(.+)/);
     if (m) out.compression = m[1].trim();
+
+    m = l.match(/column family name:\s*(.+)/);
+    if (m) out.columnFamily = m[1].trim();
+
+    m = l.match(/original file number:\s*(\d+)/);
+    if (m) out.fileNumber = Number(m[1]);
+
+    m = l.match(/estimated\) table size:\s*(\d+)/);
+    if (m) out.tableSize = Number(m[1]);
   }
 
   return out;

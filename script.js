@@ -487,21 +487,23 @@ async function lsm() {
 
       for (const f of files) {
         html += `
-          <div class="sst-box">
-            <div class="sst-title" data-sst="${esc(f.name)}">
-              <strong>${esc(f.name)}</strong>
-            </div>
+          <div class="sst-box" data-sst="${esc(f.name)}">
 
-            <div>
-              ${formatBytes(f.size)}
-            </div>
-
-            <div class="range">
-              ${esc(f.smallest)}
-              →
-              ${esc(f.largest)}
-            </div>
+          <div class="sst-title">
+            <strong>${esc(f.name)}</strong>
           </div>
+
+          <div>
+            ${formatBytes(f.size)}
+          </div>
+
+          <div class="range">
+            ${esc(f.smallest)}
+            →
+            ${esc(f.largest)}
+          </div>
+
+        </div>
         `;
       }
 

@@ -358,7 +358,7 @@ function normalizeManifest(edits) {
           c.levels[f.Level].push({
             number: f.FileNumber,
 
-            name: `${String(f.FileNumber).padStart(8, "0")}.sst`,
+            name: `${String(f.FileNumber).padStart(6, "0")}.sst`,
 
             size: f.FileSize,
 

@@ -349,3 +349,13 @@ td pre {
 .sst-title:hover {
   text-decoration: underline;
 }
+
+.sst-box {
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.sst-box:hover {
+  background: #eef6ff;
+  border-color: #4d90fe;
+}
