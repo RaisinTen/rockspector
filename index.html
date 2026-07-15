@@ -1,71 +1,52 @@
 <!doctype html>
 <html>
-<head>
-<meta charset="utf-8">
-<title>RockScope</title>
-<link rel="stylesheet" href="style.css">
-</head>
+  <head>
+    <meta charset="utf-8" />
+    <title>RockScope</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
 
-<body>
+  <body>
+    <header>
+      <div>
+        <h1>🪨 RockScope</h1>
+        <div id="summary">Loading...</div>
+      </div>
 
-<header>
-  <div>
-    <h1>🪨 RockScope</h1>
-    <div id="summary">Loading...</div>
-  </div>
+      <button id="refresh">Refresh</button>
+    </header>
 
-  <button id="refresh">Refresh</button>
-</header>
+    <div id="app">
+      <aside>
+        <button data-page="overview">Overview</button>
+        <button data-page="files">Files</button>
+        <button data-page="keys">Keys</button>
+        <button data-page="wal">WAL</button>
+        <button data-page="sst">SST</button>
+        <button data-page="manifest">Manifest</button>
 
+        <hr />
 
-<div id="app">
+        <div class="title">Column Family</div>
 
-<aside>
-  <button data-page="overview">Overview</button>
-  <button data-page="files">Files</button>
-  <button data-page="keys">Keys</button>
-  <button data-page="wal">WAL</button>
-  <button data-page="sst">SST</button>
-  <button data-page="manifest">Manifest</button>
+        <select id="cf-select"></select>
 
-  <hr>
+        <hr />
 
-  
-  <div class="title">
-    Column Family
-  </div>
+        <div class="title">WAL Files</div>
 
-  <select id="cf-select"></select>
+        <div id="wal-list"></div>
 
+        <div class="title">SST Files</div>
 
-  <hr>
+        <div id="sst-list"></div>
+      </aside>
 
-  <div class="title">
-    WAL Files
-  </div>
+      <main>
+        <div id="view"></div>
+      </main>
+    </div>
 
-  <div id="wal-list"></div>
-
-
-  <div class="title">
-    SST Files
-  </div>
-
-  <div id="sst-list"></div>
-
-</aside>
-
-
-<main>
-
-  <div id="view"></div>
-
-</main>
-
-</div>
-
-
-<script src="script.js"></script>
-
-</body>
+    <script src="script.js"></script>
+  </body>
 </html>

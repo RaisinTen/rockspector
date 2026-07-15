@@ -1,36 +1,32 @@
-export function parseWal(text){
-
+export function parseWal(text) {
   return text
     .split("\n")
     .filter(Boolean)
-    .flatMap(line=>{
-
-      const headerMatch=line.match(
-        /^(\d+),(\d+),(\d+),(\d+),([A-Z]+)\((\d+)\)\s*:/
+    .flatMap((line) => {
+      const headerMatch = line.match(
+        /^(\d+),(\d+),(\d+),(\d+),([A-Z]+)\((\d+)\)\s*:/,
       );
 
-
-      if(!headerMatch){
-
-        return [{
-          raw:line
-        }];
-
+      if (!headerMatch) {
+        return [
+          {
+            raw: line,
+          },
+        ];
       }
 
+      const sequence = Number(headerMatch[1]);
+      const batchCount = Number(headerMatch[2]);
+      const recordSize = Number(headerMatch[3]);
 
-      const sequence=Number(headerMatch[1]);
-      const batchCount=Number(headerMatch[2]);
-      const recordSize=Number(headerMatch[3]);
-
-
-      const firstType=headerMatch[5];
-
+      const firstType = headerMatch[5];
 
       const body =
-        firstType + "(" + headerMatch[6] + ") : " +
+        firstType +
+        "(" +
+        headerMatch[6] +
+        ") : " +
         line.slice(headerMatch[0].length);
-
 
       /*
         Split whenever another operation begins:
@@ -41,358 +37,216 @@ export function parseWal(text){
 
       */
 
-      const mutations=body
+      const mutations = body
         .split(/\s+(?=[A-Z]+\(\d+\)\s*:)/)
-        .map(x=>x.trim())
+        .map((x) => x.trim())
         .filter(Boolean);
 
+      return mutations.map((mutation) => {
+        const opMatch = mutation.match(/^([A-Z]+)\((\d+)\)\s*:\s*(.*)$/);
 
-      return mutations.map(mutation=>{
-
-        const opMatch=mutation.match(
-          /^([A-Z]+)\((\d+)\)\s*:\s*(.*)$/
-        );
-
-
-        if(!opMatch){
-
+        if (!opMatch) {
           return {
             sequence,
             batchCount,
             recordSize,
-            raw:mutation
+            raw: mutation,
           };
-
         }
 
+        const type = opMatch[1];
 
-        const type=opMatch[1];
+        const cf = Number(opMatch[2]);
 
-        const cf=Number(opMatch[2]);
+        const payload = opMatch[3];
 
-        const payload=opMatch[3];
+        const parts = payload.split(/\s*:\s*/);
 
+        const key = decodeHex(parts[0]);
 
-        const parts=payload.split(
-          /\s*:\s*/
-        );
+        let value = null;
 
-
-        const key=decodeHex(parts[0]);
-
-
-        let value=null;
-
-        if(parts.length>1){
-
-          value=decodeHex(
-            parts.slice(1).join(":")
-          );
-
+        if (parts.length > 1) {
+          value = decodeHex(parts.slice(1).join(":"));
         }
-
 
         return {
-
           sequence,
 
           batchCount,
 
           recordSize,
 
-
           type,
 
-          columnFamily:cf,
+          columnFamily: cf,
 
+          key: key.text,
 
-          key:key.text,
+          keyRaw: key.raw,
 
-          keyRaw:key.raw,
+          value: value ? prettyValue(value.text) : null,
 
-
-          value:value
-            ? prettyValue(value.text)
-            : null,
-
-          valueRaw:value
-            ? value.raw
-            : null
-
+          valueRaw: value ? value.raw : null,
         };
-
       });
-
     });
-
 }
 
-
-function prettyValue(s){
-
-  try{
-    return JSON.stringify(
-      JSON.parse(s),
-      null,
-      2
-    );
-  }
-  catch{
+function prettyValue(s) {
+  try {
+    return JSON.stringify(JSON.parse(s), null, 2);
+  } catch {
     return s;
   }
-
 }
 
-
-
-function decodeHex(v){
-
-  if(!v)
+function decodeHex(v) {
+  if (!v) {
     return {
-      text:"",
-      raw:""
+      text: "",
+      raw: "",
     };
-
-
-  if(!v.startsWith("0x"))
-    return {
-      text:v,
-      raw:v
-    };
-
-
-  const raw=v;
-
-
-  const buf=Buffer.from(
-    v.slice(2),
-    "hex"
-  );
-
-
-  const text=buf.toString("utf8");
-
-
-  if(isReadable(text)){
-
-    return {
-      text,
-      raw
-    };
-
   }
 
+  if (!v.startsWith("0x")) {
+    return {
+      text: v,
+      raw: v,
+    };
+  }
+
+  const raw = v;
+
+  const buf = Buffer.from(v.slice(2), "hex");
+
+  const text = buf.toString("utf8");
+
+  if (isReadable(text)) {
+    return {
+      text,
+      raw,
+    };
+  }
 
   return {
-    text:"<binary>",
-    raw
+    text: "<binary>",
+    raw,
   };
-
 }
 
+export function parseSstProperties(text) {
+  const out = {};
 
-
-export function parseSstProperties(text){
-
-  const out={};
-
-
-  for(const line of text.split("\n")){
-
-    const l=line.trim();
-
+  for (const line of text.split("\n")) {
+    const l = line.trim();
 
     let m;
 
+    m = l.match(/# entries:\s*(\d+)/);
 
-    m=l.match(
-      /# entries:\s*(\d+)/
-    );
+    if (m) out.entries = Number(m[1]);
 
-    if(m)
-      out.entries=Number(m[1]);
+    m = l.match(/# data blocks:\s*(\d+)/);
 
+    if (m) out.dataBlocks = Number(m[1]);
 
-    m=l.match(
-      /# data blocks:\s*(\d+)/
-    );
+    m = l.match(/raw key size:\s*(\d+)/);
 
-    if(m)
-      out.dataBlocks=Number(m[1]);
+    if (m) out.rawKeySize = Number(m[1]);
 
+    m = l.match(/raw value size:\s*(\d+)/);
 
-    m=l.match(
-      /raw key size:\s*(\d+)/
-    );
+    if (m) out.rawValueSize = Number(m[1]);
 
-    if(m)
-      out.rawKeySize=Number(m[1]);
+    m = l.match(/compression:\s*(.+)/);
 
-
-    m=l.match(
-      /raw value size:\s*(\d+)/
-    );
-
-    if(m)
-      out.rawValueSize=Number(m[1]);
-
-
-    m=l.match(
-      /compression:\s*(.+)/
-    );
-
-    if(m)
-      out.compression=m[1].trim();
-
+    if (m) out.compression = m[1].trim();
   }
 
-
   return out;
-
 }
 
-
-
-export function parseSstEntries(text){
-
+export function parseSstEntries(text) {
   return text
     .split("\n")
-    .filter(x=>x.includes("=>"))
-    .map(line=>{
+    .filter((x) => x.includes("=>"))
+    .map((line) => {
+      const parts = line.split("=>");
 
-      const parts=line.split("=>");
+      const left = parts[0].trim();
 
+      const right = parts.slice(1).join("=>").trim();
 
-      const left=parts[0].trim();
+      const seq = left.match(/seq:(\d+)/)?.[1];
 
-      const right=parts
-        .slice(1)
-        .join("=>")
-        .trim();
+      const type = left.match(/type:(\d+)/)?.[1];
 
-
-      const seq=
-        left.match(/seq:(\d+)/)?.[1];
-
-
-      const type=
-        left.match(/type:(\d+)/)?.[1];
-
-
-      const key=
-        left
-          .replace(/seq:\d+,\s*type:\d+/,"")
-          .trim();
-
+      const key = left.replace(/seq:\d+,\s*type:\d+/, "").trim();
 
       return {
-        key:decodeHexValue(key),
-        value:decodeHexValue(right),
-        sequence:Number(seq||0),
-        type:Number(type||0)
+        key: decodeHexValue(key),
+        value: decodeHexValue(right),
+        sequence: Number(seq || 0),
+        type: Number(type || 0),
       };
-
     });
-
 }
 
-
-
-export function parseScan(text){
-
+export function parseScan(text) {
   return text
     .split("\n")
     .filter(Boolean)
-    .map(line=>{
+    .map((line) => {
+      const i = line.indexOf(" ==> ");
 
-      const i=line.indexOf(" ==> ");
-
-
-      if(i===-1){
-
+      if (i === -1) {
         return {
-          raw:line
+          raw: line,
         };
-
       }
 
-
       return {
+        key: decodeHexValue(line.slice(0, i)),
 
-        key:decodeHexValue(
-          line.slice(0,i)
-        ),
-
-
-        value:decodeHexValue(
-          line.slice(i+5)
-        )
-
+        value: decodeHexValue(line.slice(i + 5)),
       };
-
     });
-
 }
 
+function decodeHexValue(v) {
+  if (!v) return "";
 
+  if (!v.startsWith("0x")) return v;
 
-function decodeHexValue(v){
+  const buf = Buffer.from(v.slice(2), "hex");
 
-  if(!v)
-    return "";
+  const text = buf.toString("utf8");
 
-
-  if(!v.startsWith("0x"))
-    return v;
-
-
-  const buf=Buffer.from(
-    v.slice(2),
-    "hex"
-  );
-
-
-  const text=buf.toString("utf8");
-
-
-  if(isReadable(text)){
+  if (isReadable(text)) {
     return text;
   }
 
-
   return {
-    binary:true,
-    bytes:buf.length,
-    hex:v,
-    preview:v.slice(0,100)
+    binary: true,
+    bytes: buf.length,
+    hex: v,
+    preview: v.slice(0, 100),
   };
-
 }
 
+function isReadable(s) {
+  if (!s) return false;
 
+  let bad = 0;
 
-function isReadable(s){
+  for (const c of s) {
+    const n = c.charCodeAt(0);
 
-  if(!s)
-    return false;
-
-  let bad=0;
-
-  for(const c of s){
-
-    const n=c.charCodeAt(0);
-
-    if(
-      n < 32 &&
-      n !== 9 &&
-      n !== 10 &&
-      n !== 13
-    ){
+    if (n < 32 && n !== 9 && n !== 10 && n !== 13) {
       bad++;
     }
-
   }
 
   return bad / s.length < 0.1;
-
 }

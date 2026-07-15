@@ -1,78 +1,52 @@
-const $=s=>document.querySelector(s);
-const view=$("#view");
+const $ = (s) => globalThis.document.querySelector(s);
+const view = $("#view");
 
-async function api(url){
-  const r=await fetch(url);
-  const text=await r.text();
+async function api(url) {
+  const r = await fetch(url);
+  const text = await r.text();
 
-  if(!r.ok)
-    throw Error(text);
+  if (!r.ok) throw Error(text);
 
-  try{
+  try {
     return JSON.parse(text);
-  }catch{
+  } catch {
     return text;
   }
 }
 
+let currentCF = "default";
 
-let currentCF="default";
+async function loadColumnFamilies() {
+  const cfs = await api("/api/column-families");
 
+  const select = $("#cf-select");
 
-async function loadColumnFamilies(){
+  select.innerHTML = "";
 
-  const cfs=
-    await api("/api/column-families");
+  for (const cf of cfs) {
+    const option = globalThis.document.createElement("option");
 
-
-  const select=$("#cf-select");
-
-  select.innerHTML="";
-
-
-  for(const cf of cfs){
-
-    const option=document.createElement("option");
-
-    option.value=cf;
-    option.textContent=cf;
+    option.value = cf;
+    option.textContent = cf;
 
     select.appendChild(option);
-
   }
 
+  currentCF = select.value;
 
-  currentCF=select.value;
-
-
-  select.onchange=()=>{
-
-    currentCF=select.value;
-
+  select.onchange = () => {
+    currentCF = select.value;
   };
-
 }
 
-
-function esc(x){
-
+function esc(x) {
   return String(x ?? "")
-    .replaceAll("&","&amp;")
-    .replaceAll("<","&lt;")
-    .replaceAll(">","&gt;");
-
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
 }
 
-
-function pre(x){
-  if(typeof x!=="string")
-    x=JSON.stringify(x,null,2);
-
-  return `<pre>${esc(x)}</pre>`;
-}
-
-
-function card(title,body){
+function card(title, body) {
   return `
   <section class="card">
     <h2>${esc(title)}</h2>
@@ -80,126 +54,72 @@ function card(title,body){
   </section>`;
 }
 
-function formatCell(x){
-
-  if(x===null || x===undefined)
-    return "";
-
+function formatCell(x) {
+  if (x === null || x === undefined) return "";
 
   // backend already detected binary
-  if(x?.binary){
-
-    return (
-      `[binary ${x.bytes} bytes]\n` +
-      (x.hex || x.preview || "")
-    );
-
+  if (x?.binary) {
+    return `[binary ${x.bytes} bytes]\n` + (x.hex || x.preview || "");
   }
-
 
   // backend returned {hex, bytes}
-  if(
-    typeof x==="object" &&
-    x.hex &&
-    x.bytes!==undefined
-  ){
-
-    return (
-      `[binary ${x.bytes} bytes]\n`+
-      x.hex
-    );
-
+  if (typeof x === "object" && x.hex && x.bytes !== undefined) {
+    return `[binary ${x.bytes} bytes]\n` + x.hex;
   }
 
-
-  if(typeof x==="object"){
-
-    return JSON.stringify(
-      x,
-      null,
-      2
-    );
-
+  if (typeof x === "object") {
+    return JSON.stringify(x, null, 2);
   }
 
-
-  if(typeof x==="string"){
-
+  if (typeof x === "string") {
     // detect RocksDB binary keys
-    let printable=0;
+    let printable = 0;
 
-    for(const c of x){
+    for (const c of x) {
+      const n = c.charCodeAt(0);
 
-      const n=c.charCodeAt(0);
-
-      if(
-        n>=32 &&
-        n<=126
-      ){
+      if (n >= 32 && n <= 126) {
         printable++;
       }
-
     }
 
+    const ratio = x.length ? printable / x.length : 1;
 
-    const ratio =
-      x.length
-        ? printable/x.length
-        : 1;
-
-
-    if(ratio < 0.85){
-
+    if (ratio < 0.85) {
       return (
-        `[binary ${x.length} chars]\n`+
+        `[binary ${x.length} chars]\n` +
         [...x]
-          .map(c=>{
+          .map((c) => {
+            const n = c.charCodeAt(0);
 
-            const n=c.charCodeAt(0);
-
-            if(
-              n<32 ||
-              n>126
-            ){
-              return (
-                "\\x"+
-                n.toString(16)
-                 .padStart(2,"0")
-              );
+            if (n < 32 || n > 126) {
+              return "\\x" + n.toString(16).padStart(2, "0");
             }
 
             return c;
-
           })
           .join("")
       );
-
     }
 
-
     return x;
-
   }
 
-
   return String(x);
-
 }
 
+function renderCell(value) {
+  const text = formatCell(value);
 
-function renderCell(value){
-
-    const text = formatCell(value);
-
-    if(text.length <= 150){
-        return `
+  if (text.length <= 150) {
+    return `
             <div class="cell">
                 <div class="cell-text">${esc(text)}</div>
             </div>
         `;
-    }
+  }
 
-    return `
+  return `
         <div class="cell collapsed">
             <div class="cell-text">${esc(text)}</div>
 
@@ -210,52 +130,39 @@ function renderCell(value){
     `;
 }
 
+function table(rows) {
+  if (!rows || !rows.length) return "<i>Empty</i>";
 
-function table(rows){
+  const cols = [...new Set(rows.flatMap((x) => Object.keys(x)))];
 
-  if(!rows || !rows.length)
-    return "<i>Empty</i>";
+  let out = '<table class="data-table"><tr>';
 
-  const cols=[
-    ...new Set(
-      rows.flatMap(
-        x=>Object.keys(x)
-      )
-    )
-  ];
+  for (const c of cols) out += `<th>${esc(c)}</th>`;
 
-  let out='<table class="data-table"><tr>';
+  out += "</tr>";
 
-  for(const c of cols)
-    out+=`<th>${esc(c)}</th>`;
+  for (const r of rows) {
+    out += "<tr>";
 
-  out+="</tr>";
+    for (const c of cols) out += `<td>${renderCell(r[c])}</td>`;
 
-  for(const r of rows){
-
-    out+="<tr>";
-
-    for(const c of cols)
-      out+=`<td>${renderCell(r[c])}</td>`;
-
-    out+="</tr>";
-
+    out += "</tr>";
   }
 
-  out+="</table>";
+  out += "</table>";
 
   return out;
 }
 
+async function overview() {
+  const s = await api("/api/summary");
 
-async function overview(){
+  $("#summary").textContent = s.database;
 
-  const s=await api("/api/summary");
-
-  $("#summary").textContent=s.database;
-
-  view.innerHTML=
-    card("Overview",`
+  view.innerHTML =
+    card(
+      "Overview",
+      `
 
     <div class="grid">
 
@@ -275,104 +182,78 @@ async function overview(){
       </div>
 
     </div>
-    `)
-    +
+    `,
+    ) +
     card(
       "Properties",
       table(
-        Object.entries(s.stats)
-        .map(([k,v])=>({
-          property:k,
-          value:v
-        }))
-      )
+        Object.entries(s.stats).map(([k, v]) => ({
+          property: k,
+          value: v,
+        })),
+      ),
     );
 }
 
+async function files() {
+  const f = await api("/api/files");
 
-async function files(){
-
-  const f=await api("/api/files");
-
-  view.innerHTML=
-    card(
-      "Files",
-      table(f)
-    );
+  view.innerHTML = card("Files", table(f));
 }
 
+async function keys() {
+  const limit = 100;
 
-async function keys(){
+  const k = await api(
+    `/api/keys?limit=${limit}&cf=${encodeURIComponent(currentCF)}`,
+  );
 
-  const limit=100;
-
-  const k =
-   await api(
-     `/api/keys?limit=${limit}&cf=${encodeURIComponent(currentCF)}`
-   );
-
-  view.innerHTML=
-    card(
-      `First ${limit} keys (${k.columnFamily})`,
-      table(k.entries)
-    );
+  view.innerHTML = card(
+    `First ${limit} keys (${k.columnFamily})`,
+    table(k.entries),
+  );
 }
 
+async function wal() {
+  const w = await api("/api/wal");
 
-async function wal(){
-
-  const w=await api("/api/wal");
-
-  view.innerHTML=
-    card(
-      "WAL Files",
-      table(w)
-    );
+  view.innerHTML = card("WAL Files", table(w));
 }
 
+let currentWal = null;
+let currentWalLimit = 500;
 
-let currentWal=null;
-let currentWalLimit=500;
-
-
-async function showWal(name){
-
-  currentWal=name;
-  currentWalLimit=500;
+async function showWal(name) {
+  currentWal = name;
+  currentWalLimit = 500;
 
   await loadWal();
 }
 
+async function loadWal() {
+  view.innerHTML = card(
+    currentWal,
+    `<div class="loading">Loading WAL preview...</div>`,
+  );
 
-async function loadWal(){
+  const data = await api(
+    `/api/wal/${encodeURIComponent(currentWal)}?limit=${currentWalLimit}`,
+  );
 
-  view.innerHTML=
-    card(
-      currentWal,
-      `<div class="loading">Loading WAL preview...</div>`
-    );
-
-  const data=
-    await api(
-      `/api/wal/${encodeURIComponent(currentWal)}?limit=${currentWalLimit}`
-    );
-
-
-  view.innerHTML=
-    card(
-      currentWal,
-      `
+  view.innerHTML = card(
+    currentWal,
+    `
       <div>
         <span class="badge">
           ${data.count} records
         </span>
 
         ${
-          data.truncated?
-          `<span class="badge">
+          data.truncated
+            ? `<span class="badge">
              showing first ${currentWalLimit}
            </span>`
-          :""
+            : ""
         }
 
       </div>
@@ -382,231 +263,148 @@ async function loadWal(){
       ${table(data.rows)}
 
       ${
-        data.truncated?
-        `
+        data.truncated
+          ? `
         <div class="action">
           <button id="moreWal">
             Load more
           </button>
         </div>
         `
-        :""
+          : ""
       }
-      `
-    );
+      `,
+  );
 
+  const more = $("#moreWal");
 
-  const more=$("#moreWal");
-
-  if(more){
-
-    more.onclick=async()=>{
-
-      currentWalLimit+=500;
+  if (more) {
+    more.onclick = async () => {
+      currentWalLimit += 500;
 
       await loadWal();
-
     };
-
   }
-
 }
 
+async function sst() {
+  const s = await api("/api/sst");
 
-
-async function sst(){
-
-  const s=await api("/api/sst");
-
-  view.innerHTML=
-    card(
-      "SST Files",
-      table(s)
-    );
+  view.innerHTML = card("SST Files", table(s));
 }
 
-
-async function showSst(name){
-
-  view.innerHTML=
-    card(
-      name,
-      `<div class="loading">
+async function showSst(name) {
+  view.innerHTML = card(
+    name,
+    `<div class="loading">
        Loading SST...
-       </div>`
-    );
+       </div>`,
+  );
 
+  const info = await api("/api/sst/" + encodeURIComponent(name));
 
-  const info=
-    await api(
-      "/api/sst/"
-      +
-      encodeURIComponent(name)
-    );
-
-
-  view.innerHTML=
-    card(
-      name,
-      table([
-        {
-          property:"Entries",
-          value:info.entries
-        },
-        {
-          property:"Data blocks",
-          value:info.dataBlocks
-        },
-        {
-          property:"Compression",
-          value:info.compression||"-"
-        }
-      ])
-      +
+  view.innerHTML = card(
+    name,
+    table([
+      {
+        property: "Entries",
+        value: info.entries,
+      },
+      {
+        property: "Data blocks",
+        value: info.dataBlocks,
+      },
+      {
+        property: "Compression",
+        value: info.compression || "-",
+      },
+    ]) +
       `
       <div class="action">
         <button id="showEntries">
           Show entries
         </button>
       </div>
-      `
-    );
+      `,
+  );
 
-
-  $("#showEntries").onclick=
-    ()=>showSstEntries(name);
-
+  $("#showEntries").onclick = () => showSstEntries(name);
 }
 
+async function showSstEntries(name) {
+  const data = await api(
+    "/api/sst/" + encodeURIComponent(name) + "/entries?limit=100",
+  );
 
-async function showSstEntries(name){
-
-  const data=
-    await api(
-      "/api/sst/"
-      +
-      encodeURIComponent(name)
-      +
-      "/entries?limit=100"
-    );
-
-
-  view.innerHTML=
-    card(
-      name+" entries",
-      table(data.entries)
-    );
-
+  view.innerHTML = card(name + " entries", table(data.entries));
 }
 
+async function manifest() {
+  const m = await api("/api/manifest");
 
+  let html = "";
 
-async function manifest(){
-
-  const m =
-    await api("/api/manifest");
-
-  let html="";
-
-
-  for(const cf of m.columnFamilies){
-
+  for (const cf of m.columnFamilies) {
     html += card(
       `Column Family: ${cf.name}`,
       table([
         {
-          property:"ID",
-          value:cf.id
+          property: "ID",
+          value: cf.id,
         },
         {
-          property:"Log number",
-          value:cf.logNumber
+          property: "Log number",
+          value: cf.logNumber,
         },
         {
-          property:"Comparator",
-          value:cf.comparator
-        }
-      ])
+          property: "Comparator",
+          value: cf.comparator,
+        },
+      ]),
     );
 
-
-    for(const [level,files] of Object.entries(cf.levels)){
-
-      html += card(
-        `Level ${level} (${files.length} files)`,
-        table(files)
-      );
-
+    for (const [level, files] of Object.entries(cf.levels)) {
+      html += card(`Level ${level} (${files.length} files)`, table(files));
     }
 
-
-    if(cf.blobs.length){
-
-      html += card(
-        "Blob Files",
-        table(cf.blobs)
-      );
-
+    if (cf.blobs.length) {
+      html += card("Blob Files", table(cf.blobs));
     }
-
   }
-
 
   html += card(
     "Global",
     table([
       {
-        property:"Next file number",
-        value:m.global.nextFileNumber
+        property: "Next file number",
+        value: m.global.nextFileNumber,
       },
       {
-        property:"Last sequence",
-        value:m.global.lastSequence
+        property: "Last sequence",
+        value: m.global.lastSequence,
       },
       {
-        property:"Max column family",
-        value:m.global.maxColumnFamily
-      }
-    ])
+        property: "Max column family",
+        value: m.global.maxColumnFamily,
+      },
+    ]),
   );
 
-
-  view.innerHTML=html;
-
+  view.innerHTML = html;
 }
 
+async function refreshSidebar() {
+  const [wal, sst] = await Promise.all([api("/api/wal"), api("/api/sst")]);
 
+  $("#wal-list").innerHTML = "";
 
-function filterWal(rows,type){
+  for (const x of wal) {
+    const a = globalThis.document.createElement("a");
 
-  if(!type)
-    return rows;
+    a.href = "#";
+    a.textContent = x.name;
 
-  return rows.filter(
-    x=>x.type===type
-  );
-
-}
-
-
-async function refreshSidebar(){
-
-  const [wal,sst]=await Promise.all([
-    api("/api/wal"),
-    api("/api/sst")
-  ]);
-
-
-  $("#wal-list").innerHTML="";
-
-  for(const x of wal){
-
-    const a=document.createElement("a");
-
-    a.href="#";
-    a.textContent=x.name;
-
-    a.onclick=e=>{
+    a.onclick = (e) => {
       e.preventDefault();
       showWal(x.name);
     };
@@ -614,85 +412,62 @@ async function refreshSidebar(){
     $("#wal-list").appendChild(a);
   }
 
+  $("#sst-list").innerHTML = "";
 
-  $("#sst-list").innerHTML="";
+  for (const x of sst) {
+    const a = globalThis.document.createElement("a");
 
+    a.href = "#";
+    a.textContent = x.name;
 
-  for(const x of sst){
-
-    const a=document.createElement("a");
-
-    a.href="#";
-    a.textContent=x.name;
-
-    a.onclick=e=>{
+    a.onclick = (e) => {
       e.preventDefault();
       showSst(x.name);
     };
 
     $("#sst-list").appendChild(a);
   }
-
 }
 
-
-const pages={
+const pages = {
   overview,
   files,
   keys,
   wal,
   sst,
-  manifest
+  manifest,
 };
 
-
-document
-.querySelectorAll("[data-page]")
-.forEach(b=>{
-
-  b.onclick=()=>{
-
+globalThis.document.querySelectorAll("[data-page]").forEach((b) => {
+  b.onclick = () => {
     pages[b.dataset.page]();
-
   };
-
 });
 
+globalThis.document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".cell-toggle");
 
-document.addEventListener("click",e=>{
+  if (!btn) return;
 
-    const btn=e.target.closest(".cell-toggle");
+  const cell = btn.parentElement;
 
-    if(!btn)
-        return;
+  cell.classList.toggle("collapsed");
 
-    const cell=btn.parentElement;
-
-    cell.classList.toggle("collapsed");
-
-    btn.textContent=
-        cell.classList.contains("collapsed")
-        ? "Show full"
-        : "Collapse";
-
+  btn.textContent = cell.classList.contains("collapsed")
+    ? "Show full"
+    : "Collapse";
 });
 
-
-$("#refresh").onclick=async()=>{
-
+$("#refresh").onclick = async () => {
   await refreshSidebar();
 
   await overview();
-
 };
 
-
-(async()=>{
-
+(async () => {
   await loadColumnFamilies();
 
   await refreshSidebar();
 
   await overview();
-
 })();
