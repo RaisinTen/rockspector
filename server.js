@@ -13,7 +13,7 @@ const DB = process.argv[2];
 if (!DB) throw Error(`Use: node server.js /path/to/db`);
 if (!fs.existsSync(DB)) throw Error(`Missing DB: ${DB}`);
 
-const PORT = 8080;
+const PORT = process.env.PORT || 0;
 
 function run(cmd, args = [], limit = 0) {
   return new Promise((resolve, reject) => {
@@ -427,7 +427,7 @@ function normalizeManifest(edits) {
   };
 }
 
-http
+const server = http
   .createServer(async (req, res) => {
     try {
       const u = new URL(req.url, "http://localhost");
@@ -514,7 +514,10 @@ http
       res.end(e.stack);
     }
   })
-  .listen(PORT, () => {
-    console.log(`Rockspector: http://localhost:${PORT}`);
-    console.log(`DB: ${DB}`);
-  });
+
+server.listen(PORT, () => {
+  const port = server.address().port;
+
+  console.log(`Rockspector: http://localhost:${port}`);
+  console.log(`DB: ${DB}`);
+});
