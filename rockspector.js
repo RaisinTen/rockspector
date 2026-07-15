@@ -1,10 +1,18 @@
+#!/usr/bin/env node
+
 import http from "node:http";
 import fs from "node:fs";
 import { RocksDB } from "./rocksdb.js";
 
 const DB = process.argv[2];
-if (!DB) throw Error(`Use: node server.js /path/to/db`);
-if (!fs.existsSync(DB)) throw Error(`Missing DB: ${DB}`);
+if (!DB) {
+  console.error(`Use: ./rockspector.js /path/to/db`);
+  process.exit(1);
+}
+if (!fs.existsSync(DB)) {
+  console.error(`Missing DB: ${DB}`);
+  process.exit(1);
+}
 
 const PORT = process.env.PORT || 0;
 
