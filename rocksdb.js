@@ -9,15 +9,13 @@ import {
 } from "./parser.js";
 
 export class RocksDB {
-  path;
-
-  constructor(path) {
-    this.path = path;
+  constructor(dbPath) {
+    this.dbPath = dbPath;
   }
 
   files() {
-    return fs.readdirSync(this.path).map((name) => {
-      const s = fs.statSync(path.join(this.path, name));
+    return fs.readdirSync(this.dbPath).map((name) => {
+      const s = fs.statSync(path.join(this.dbPath, name));
       return {
         name,
         size: s.size,
@@ -74,7 +72,7 @@ export class RocksDB {
 
     return this.run(
       "rocksdb_ldb",
-      [`--db=${this.path}`, ...extra, ...args],
+      [`--db=${this.dbPath}`, ...extra, ...args],
       limit,
     );
   }
@@ -89,7 +87,7 @@ export class RocksDB {
 
   async summary() {
     return {
-      database: this.path,
+      database: this.dbPath,
       files: this.files().length,
       wal: this.walFiles().length,
       sst: this.sstFiles().length,
@@ -133,7 +131,11 @@ export class RocksDB {
 
   async walPreview(name, limit = 500) {
     const out = await this.ldb(
-      ["dump_wal", `--walfile=${path.join(this.path, name)}`, "--print_value"],
+      [
+        "dump_wal",
+        `--walfile=${path.join(this.dbPath, name)}`,
+        "--print_value",
+      ],
       5 * 1024 * 1024,
     );
 
@@ -150,7 +152,7 @@ export class RocksDB {
   async sstInfo(name) {
     const text = await this.run(
       "rocksdb_sst_dump",
-      [`--file=${path.join(this.path, name)}`, "--show_properties"],
+      [`--file=${path.join(this.dbPath, name)}`, "--show_properties"],
       2 * 1024 * 1024,
     );
 
@@ -164,7 +166,7 @@ export class RocksDB {
     const out = await this.run(
       "rocksdb_sst_dump",
       [
-        `--file=${path.join(this.path, name)}`,
+        `--file=${path.join(this.dbPath, name)}`,
         "--command=scan",
         "--output_hex",
       ],
