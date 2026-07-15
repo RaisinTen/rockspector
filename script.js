@@ -240,6 +240,8 @@ async function wal() {
 
 let currentWal = null;
 let currentWalLimit = 500;
+let currentSst = null;
+let currentSstLimit = 100;
 
 async function showWal(name) {
   currentWal = name;
@@ -350,11 +352,61 @@ async function showSst(name) {
 }
 
 async function showSstEntries(name) {
+  currentSst = name;
+  currentSstLimit = 100;
+
+  await loadSstEntries();
+}
+
+async function loadSstEntries() {
   const data = await api(
-    "/api/sst/" + encodeURIComponent(name) + "/entries?limit=100",
+    `/api/sst/${encodeURIComponent(currentSst)}/entries?limit=${currentSstLimit}`,
   );
 
-  view.innerHTML = card(name + " entries", table(data.entries));
+  view.innerHTML = card(
+    `${currentSst} entries`,
+    `
+      <div>
+        <span class="badge">
+          ${data.count} entries
+        </span>
+
+        ${
+          data.truncated
+            ? `<span class="badge">
+                 showing first ${currentSstLimit}
+               </span>`
+            : ""
+        }
+      </div>
+
+      <br>
+
+      ${table(data.entries)}
+
+      ${
+        data.truncated
+          ? `
+        <div class="action">
+          <button id="moreSst">
+            Load more
+          </button>
+        </div>
+        `
+          : ""
+      }
+    `,
+  );
+
+  const more = $("#moreSst");
+
+  if (more) {
+    more.onclick = async () => {
+      currentSstLimit += 100;
+
+      await loadSstEntries();
+    };
+  }
 }
 
 async function manifest() {
