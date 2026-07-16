@@ -299,8 +299,46 @@ async function loadKeys() {
   );
 
   view.innerHTML = card(
-    `First ${currentKeyLimit} keys (${k.columnFamily})`,
+    "Keys",
     `
+      <p>
+        These are the key-value records stored in this column family.
+        Keys may appear as text or binary data depending on how the application encoded them.
+      </p>
+
+      <div class="grid">
+
+        <div class="stat">
+          <div class="stat-label">
+            Column Family
+          </div>
+          <div class="stat-value">
+            ${k.columnFamily}
+          </div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-label">
+            Showing
+          </div>
+          <div class="stat-value">
+            ${currentKeyLimit}
+          </div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-label">
+            Storage Model
+          </div>
+          <div class="stat-value">
+            Sorted key-value pairs
+          </div>
+        </div>
+
+      </div>
+
+      <br>
+
       ${table(k.entries)}
 
       <div class="action">
