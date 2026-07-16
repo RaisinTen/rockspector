@@ -363,3 +363,24 @@ pre {
 ::-webkit-scrollbar-track {
   background: #1a1a1a;
 }
+
+.explain-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.explain-flow > div:not(.arrow) {
+  background: #242424;
+  border: 1px solid #333;
+  border-radius: 8px;
+  padding: 12px;
+  min-width: 150px;
+}
+
+.arrow {
+  color: #888;
+  font-size: 20px;
+}

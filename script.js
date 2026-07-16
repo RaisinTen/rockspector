@@ -193,31 +193,85 @@ async function overview() {
 
   view.innerHTML =
     card(
-      "Overview",
+      "RocksDB Overview",
       `
+      <p>
+        RocksDB stores data as key-value records.
+        New writes are first logged, then organized into sorted string table files.
+      </p>
 
-    <div class="grid">
+      <div class="grid">
 
-      <div class="stat">
-        <div class="stat-label">Files</div>
-        <div class="stat-value">${s.files}</div>
+        <div class="stat">
+          <div class="stat-label">
+            Stored records
+          </div>
+          <div class="stat-value">
+            ${s.stats.keys ?? "Unknown"}
+          </div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-label">
+            Write-ahead logs (WAL)
+          </div>
+          <div class="stat-value">
+            ${s.wal}
+          </div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-label">
+            SST files
+          </div>
+          <div class="stat-value">
+            ${s.sst}
+          </div>
+        </div>
+
       </div>
-
-      <div class="stat">
-        <div class="stat-label">WAL</div>
-        <div class="stat-value">${s.wal}</div>
-      </div>
-
-      <div class="stat">
-        <div class="stat-label">SST</div>
-        <div class="stat-value">${s.sst}</div>
-      </div>
-
-    </div>
-    `,
+      `,
     ) +
     card(
-      "Properties",
+      "How RocksDB organizes data",
+      `
+      <div class="explain-flow">
+
+        <div>
+          <b>Application writes</b>
+          <br>
+          Your program changes data
+        </div>
+
+        <div class="arrow">→</div>
+
+        <div>
+          <b>WAL</b>
+          <br>
+          Safe record of recent changes
+        </div>
+
+        <div class="arrow">→</div>
+
+        <div>
+          <b>SST files</b>
+          <br>
+          Permanent sorted storage
+        </div>
+
+        <div class="arrow">→</div>
+
+        <div>
+          <b>LSM Tree</b>
+          <br>
+          File organization and compaction
+        </div>
+
+      </div>
+      `,
+    ) +
+    card(
+      "Raw RocksDB Properties",
       table(
         Object.entries(s.stats).map(([k, v]) => ({
           property: k,
