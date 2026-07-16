@@ -498,7 +498,58 @@ async function showWal(name, limit = 500) {
 async function sst() {
   const s = await api("/api/sst");
 
-  view.innerHTML = card("SST Files", table(s));
+  view.innerHTML =
+    card(
+      "Sorted String Tables (SST)",
+      `
+      <p>
+        SST files are RocksDB's permanent on-disk storage format.
+        They contain sorted key-value records created when data is flushed
+        from memory or compacted between levels.
+      </p>
+
+      <div class="grid">
+
+        <div class="stat">
+          <div class="stat-label">
+            Purpose
+          </div>
+          <div class="stat-value">
+            Persistent storage
+          </div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-label">
+            Contains
+          </div>
+          <div class="stat-value">
+            Sorted records
+          </div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-label">
+            Managed by
+          </div>
+          <div class="stat-value">
+            LSM Tree
+          </div>
+        </div>
+
+      </div>
+      `,
+    ) +
+    card(
+      "SST Files",
+      `
+      <p>
+        Open a file to inspect metadata and individual entries.
+      </p>
+
+      ${table(s)}
+      `,
+    );
 }
 
 async function showSst(name) {
