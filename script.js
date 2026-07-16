@@ -386,6 +386,44 @@ async function showWal(name, limit = 500) {
   view.innerHTML = card(
     name,
     `
+      <p>
+        This WAL file contains the ordered history of writes made to RocksDB.
+        Each row is a mutation that was recorded before the data was moved into SST files.
+      </p>
+
+      <div class="grid">
+
+        <div class="stat">
+          <div class="stat-label">
+            Operations
+          </div>
+          <div class="stat-value">
+            ${data.count}
+          </div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-label">
+            Showing
+          </div>
+          <div class="stat-value">
+            ${limit}
+          </div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-label">
+            Record types
+          </div>
+          <div class="stat-value">
+            PUT / DELETE / MERGE
+          </div>
+        </div>
+
+      </div>
+
+      <br>
+
       <div>
         <span class="badge">
           ${data.count} records
