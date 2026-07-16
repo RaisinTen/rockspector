@@ -536,40 +536,30 @@ function formatBytes(n) {
   return `${n.toFixed(1)} ${units[i]}`;
 }
 
+function fillFileList(element, files, onClick) {
+  element.innerHTML = "";
+
+  for (const file of files) {
+    const a = globalThis.document.createElement("a");
+
+    a.href = "#";
+    a.textContent = file.name;
+
+    a.onclick = (e) => {
+      e.preventDefault();
+      onClick(file.name);
+    };
+
+    element.appendChild(a);
+  }
+}
+
 async function refreshSidebar() {
   const [wal, sst] = await Promise.all([api("/api/wal"), api("/api/sst")]);
 
-  $("#wal-list").innerHTML = "";
+  fillFileList($("#wal-list"), wal, showWal);
 
-  for (const x of wal) {
-    const a = globalThis.document.createElement("a");
-
-    a.href = "#";
-    a.textContent = x.name;
-
-    a.onclick = (e) => {
-      e.preventDefault();
-      showWal(x.name);
-    };
-
-    $("#wal-list").appendChild(a);
-  }
-
-  $("#sst-list").innerHTML = "";
-
-  for (const x of sst) {
-    const a = globalThis.document.createElement("a");
-
-    a.href = "#";
-    a.textContent = x.name;
-
-    a.onclick = (e) => {
-      e.preventDefault();
-      showSst(x.name);
-    };
-
-    $("#sst-list").appendChild(a);
-  }
+  fillFileList($("#sst-list"), sst, showSst);
 }
 
 const pages = {
