@@ -433,7 +433,7 @@ async function showWal(name, limit = 500) {
 
         <div class="stat">
           <div class="stat-label">
-            Operations
+            Total mutations
           </div>
           <div class="stat-value">
             ${data.count}
@@ -442,10 +442,10 @@ async function showWal(name, limit = 500) {
 
         <div class="stat">
           <div class="stat-label">
-            Showing
+            Loaded
           </div>
           <div class="stat-value">
-            ${limit}
+            ${Math.min(limit, data.count)}
           </div>
         </div>
 
@@ -458,22 +458,6 @@ async function showWal(name, limit = 500) {
           </div>
         </div>
 
-      </div>
-
-      <br>
-
-      <div>
-        <span class="badge">
-          ${data.count} records
-        </span>
-
-        ${
-          data.truncated
-            ? `<span class="badge">
-                 showing first ${limit}
-               </span>`
-            : ""
-        }
       </div>
 
       <br>
