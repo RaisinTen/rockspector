@@ -6,6 +6,7 @@ import {
   parseSstProperties,
   parseSstEntries,
   parseScan,
+  parseManifest,
 } from "./parser.js";
 
 export class RocksDB {
@@ -26,12 +27,10 @@ export class RocksDB {
       entries.map(async (entry) => {
         try {
           return {
-            ...entry,
-            decoded: await this.decoder(this.context, entry),
+            ...(await this.decoder(this.context, entry)),
           };
         } catch (error) {
           return {
-            ...entry,
             decodeError: error.message,
           };
         }
@@ -155,7 +154,7 @@ export class RocksDB {
 
     return {
       columnFamily: cf,
-      entries: decoded,
+      entries: decoded, // { key [str], value [str], decodeError [str] }
     };
   }
 
@@ -169,7 +168,8 @@ export class RocksDB {
       5 * 1024 * 1024,
     );
 
-    const rows = await this.applyDecoder(parseWal(out));
+    const entries = parseWal(out);
+    const rows = await this.applyDecoder(entries);
 
     return {
       file: name,
@@ -211,5 +211,11 @@ export class RocksDB {
       entries: entries.slice(0, limit),
       truncated: entries.length > limit,
     };
+  }
+
+  async manifest() {
+    const out = await this.ldb(["manifest_dump", "--json"], 20 * 1024 * 1024);
+
+    return parseManifest(out);
   }
 }

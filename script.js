@@ -469,8 +469,6 @@ async function showWal(name, limit = 500) {
           columnFamily: row.columnFamily,
           key: row.key,
           value: row.value,
-          rawKey: row.keyRaw,
-          rawValue: row.valueRaw,
         })),
       )}
 

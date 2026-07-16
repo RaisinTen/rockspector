@@ -1,7 +1,9 @@
-export function decoder(ctx, entry) {
-  return {
-    entry,
-  };
+export function decoder(ctx, entries) {
+  const decodedKey = entries.key.toString();
+  entries.key = decodedKey;
+  const decodedValue = entries.value.toString();
+  entries.value = decodedValue;
+  return entries;
 }
 /*
 import path from "node:path";
