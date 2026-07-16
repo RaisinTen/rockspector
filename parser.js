@@ -1,4 +1,4 @@
-export function parseWal(text) {
+export function parseWal(text, cfMap) {
   return text
     .split("\n")
     .filter(Boolean)
@@ -56,7 +56,7 @@ export function parseWal(text) {
 
         const type = opMatch[1];
 
-        const cf = Number(opMatch[2]);
+        const cf = cfMap[Number(opMatch[2])];
 
         const payload = opMatch[3];
 

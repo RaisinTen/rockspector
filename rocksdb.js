@@ -151,6 +151,25 @@ export class RocksDB {
     }
   }
 
+  async columnFamilyMap() {
+    if (this._cfMap) return this._cfMap;
+
+    const manifest = await this.manifest();
+
+    const map = {};
+
+    for (const cf of manifest.columnFamilies) {
+      map[cf.id] = cf.name;
+    }
+
+    // Always present
+    map[0] ??= "default";
+
+    this._cfMap = map;
+
+    return map;
+  }
+
   async keys(limit = 100, cf = "default") {
     const out = await this.ldb(
       ["scan", "--hex", `--max_keys=${limit}`],
@@ -178,7 +197,9 @@ export class RocksDB {
       5 * 1024 * 1024,
     );
 
-    const entries = parseWal(out);
+    const cfMap = await this.columnFamilyMap();
+
+    const entries = parseWal(out, cfMap);
     const rows = await this.applyDecoder(entries);
 
     return {
