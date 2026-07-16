@@ -270,30 +270,19 @@ async function wal() {
   view.innerHTML = card("WAL Files", table(w));
 }
 
-let currentWal = null;
-let currentWalLimit = 500;
 let currentSst = null;
 let currentSstLimit = 100;
 
-async function showWal(name) {
-  currentWal = name;
-  currentWalLimit = 500;
-
-  await loadWal();
-}
-
-async function loadWal() {
+async function showWal(name, limit = 500) {
   view.innerHTML = card(
-    currentWal,
+    name,
     `<div class="loading">Loading WAL preview...</div>`,
   );
 
-  const data = await api(
-    `/api/wal/${encodeURIComponent(currentWal)}?limit=${currentWalLimit}`,
-  );
+  const data = await api(`/api/wal/${encodeURIComponent(name)}?limit=${limit}`);
 
   view.innerHTML = card(
-    currentWal,
+    name,
     `
       <div>
         <span class="badge">
@@ -303,11 +292,10 @@ async function loadWal() {
         ${
           data.truncated
             ? `<span class="badge">
-             showing first ${currentWalLimit}
-           </span>`
+                 showing first ${limit}
+               </span>`
             : ""
         }
-
       </div>
 
       <br>
@@ -317,25 +305,21 @@ async function loadWal() {
       ${
         data.truncated
           ? `
-        <div class="action">
-          <button id="moreWal">
-            Load more
-          </button>
-        </div>
-        `
+          <div class="action">
+            <button id="moreWal">
+              Load more
+            </button>
+          </div>
+          `
           : ""
       }
-      `,
+    `,
   );
 
   const more = $("#moreWal");
 
   if (more) {
-    more.onclick = async () => {
-      currentWalLimit += 500;
-
-      await loadWal();
-    };
+    more.onclick = () => showWal(name, limit + 500);
   }
 }
 
