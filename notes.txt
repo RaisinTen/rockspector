@@ -1,0 +1,101 @@
+Summary
+
+❯ rocksdb_ldb --db=$HOME/Library/Application\ Support/Keet-Internal/app-storage/0/db get_property rocksdb.cur-size-active-mem-table
+rocksdb.cur-size-active-mem-table: 2048
+
+Column families
+
+❯ rocksdb_ldb --db=$HOME/Library/Application\ Support/Keet-Internal/app-storage/0/db list_column_families
+Column families in /Users/raisinten/Library/Application Support/Keet-Internal/app-storage/0/db:
+{default, corestore, keet/local-database}
+
+Keys
+
+❯ rocksdb_ldb --db=$HOME/Library/Application\ Support/Keet-Internal/app-storage/0/db --column_family=corestore scan --hex | head -n10
+0x00 ==> 0x02FDF706FDAB070003D96FCB0969680816381BD799050DFE188462AD741783340E9EE74C06117DA9AA046C657844C5077A857BF93D87EEB2E575CC4E9901BBCF3547F8397576DEA1FD
+0x010007679C1FC30CA7F1903AF0C4BD138D2555FE87657497F03056140C7FBB1E6E ==> 0x0185B700
+0x010025DF08301AB8404C91A2AEFA0A365746E27DB9BBE6305D8C4CFE20A6D5598C ==> 0x01497100
+0x01003C9EC2F9F2EDB6551A63E2387EC21D40A59028E3DFB47B9F359E6336AC8416 ==> 0x02FDA101FD050200
+0x01006105D4E1DB3F1CB9C7311B3E3F35D3B3C0A7742E7E5EF051EB21B43D5F51DE ==> 0x02FDAB02FD2C0300
+0x0100640A3B37AAEBBC55628EB2D0CA67CD91F3B3BFA4CA944B452D9A89C8DC1A74 ==> 0x02FDA805FD340600
+0x01007334EE0A3B15095B4AC3D57DB46E8FFA2DDD81AF9B0A379F68042A009FBFAD ==> 0x01FDBE05FD4A0600
+0x01008309046BDEFB3D69A0339420B1054A7D8A789D70852932C8C6D090A13EC3DB ==> 0x02FD2102FD990200
+0x01009EA8162CAD2EE3B0DB8C388BAB3E08FADFCEB6D8B4EBA17A345538D06D1B2A ==> 0x02FD3804FDC40400
+0x0100F1191ED5DFC92E09CF9304E454F49FBC2FE3E2E86B4BF56E77E7BC5DC0DC08 ==> 0x02FD8C06FD220700
+
+WAL preview
+
+❯ rocksdb_ldb --db=$HOME/Library/Application\ Support/Keet-Internal/app-storage/0/db dump_wal --walfile=$HOME/Library/Application\ Support/Keet-Internal/app-storage/0/db/003411.log --print_value | head -n5
+1293119,1,23,0,PUT(1) : 0x041B02 : 0x02FDD116
+1293120,2,34,30,PUT(1) : 0x041D02 : 0x02FDCB12 PUT(1) : 0x041C02 : 0x02FDA806
+1293122,3,300,71,PUT(1) : 0x041C04FC0D4B : 0xFD4B0DFE4E2401008CFDF219BD937EAD3EF8ACA63759C8010764653688751085D74BB989A6276FA7 PUT(1) : 0x041C04FC0D47 : 0xFD470DFE1274010029D768D19BFF4CAF9FD36FE139F5F382D97AFF6671DFADD6A055A5CA6002A6E5 PUT(1) : 0x041C00 : 0x00FDA806C83EDAAC61286122947FC9A0020B99BC2F47929099DE65AFB5AD16160610A43F86020145CBFEFAE42AF53C7F7936140C8012740E6F8F846B227ACF090F055DCD4CB7F36109C46B80EC496D1ACE4DC970CF0A26014F74026B18B9128A67A9423B5187000000A36CC8847DE0DC35E3FE1A7179685F3EF710BCBC0FF86DFBC179C20CCEB350A19DC299F508B470D9B33E4751F60CA5B19973429493097AC371386B71620E2E07000001BEF6696A9F010000
+1293125,2,156,378,PUT(2) : 0x1CFE0000019F6A69F78300C247F0C39F1663FC71CDB4210C0D60B36C659F34CB701DA4CCCCAC7A62CD99850001 : 0x1B00C247F0C39F1663FC71CDB4210C0D60B36C659F34CB701DA4CCCCAC7A62CD99850001 PUT(2) : 0x1B00C247F0C39F1663FC71CDB4210C0D60B36C659F34CB701DA4CCCCAC7A62CD99850001 : 0xFF83F7696A9F01000003FFFD0DD4699F010000
+1293127,2,156,541,PUT(2) : 0x1CFE0000019F6A69F78500B1D85DF5233D2DC107EFDA099D043AABAFB6624FDE8A45BC3B35DDC2FDF1EFBC0001 : 0x1B00B1D85DF5233D2DC107EFDA099D043AABAFB6624FDE8A45BC3B35DDC2FDF1EFBC0001 PUT(2) : 0x1B00B1D85DF5233D2DC107EFDA099D043AABAFB6624FDE8A45BC3B35DDC2FDF1EFBC0001 : 0xFF85F7696A9F01000003FFFC0DD4699F010000
+
+SST info
+
+❯ rocksdb_sst_dump --file=$HOME/Library/Application\ Support/Keet-Internal/app-storage/0/db/003415.sst --show_properties
+options.env is 0xc2ec200e0
+Process /Users/raisinten/Library/Application Support/Keet-Internal/app-storage/0/db/003415.sst
+Sst file format: block-based
+from [] to []
+Table Properties:
+------------------------------
+  # data blocks: 182
+  # entries: 15984
+  # deletions: 318
+  # merge operands: 0
+  # range deletions: 261
+  raw key size: 238315
+  raw average key size: 14.909597
+  raw value size: 1262076
+  raw average value size: 78.958709
+  data block size: 1466184
+  index block size (user-key? 1, delta-value? 1): 3233
+  filter block size: 19717
+  # entries for filter: 15723
+  (estimated) table size: 1489134
+  filter policy name: bloomfilter
+  prefix extractor name: nullptr
+  column family ID: 1
+  column family name: corestore
+  comparator name: leveldb.BytewiseComparator
+  user defined timestamps persisted: true
+  largest sequence number in file: 1293117
+  merge operator name: nullptr
+  property collectors names: []
+  SST file compression algo: NoCompression
+  SST file compression options: window_bits=-14; level=32767; strategy=0; max_dict_bytes=0; zstd_max_train_bytes=0; enabled=0; max_dict_buffer_bytes=0; use_zstd_dict_trainer=1; max_compressed_bytes_per_kb=896; checksum=0;
+  creation time: 1783746269
+  time stamp of earliest key: 0
+  time stamp of newest key: 1784196755
+  file creation time: 1784196755
+  slow compression estimated data size: 0
+  fast compression estimated data size: 0
+  DB identity: 5d40069c-1aeb-442d-9b83-ae64ed89487d
+  DB session identity: 53QP9G1KFF4UNUQQ1LKI
+  DB host id: Darshans-MacBook-Pro.local
+  original file number: 3415
+  unique ID: 494F412A1BB933F7-40817AEF73EFB3E6
+  Sequence number to time mapping:
+  Raw user collected properties
+------------------------------
+  # rocksdb.block.based.table.index.type: 0x00000000
+  # rocksdb.block.based.table.prefix.filtering: 0x30
+  # rocksdb.block.based.table.whole.key.filtering: 0x31
+  # rocksdb.deleted.keys: 0xBE02
+  # rocksdb.merge.operands: 0x00
+
+SST entries
+
+❯ rocksdb_sst_dump --file=$HOME/Library/Application\ Support/Keet-Internal/app-storage/0/db/003415.sst --command=scan --output_hex | head -n10
+options.env is 0x95b03ee60
+Process /Users/raisinten/Library/Application Support/Keet-Internal/app-storage/0/db/003415.sst
+Sst file format: block-based
+from [] to []
+'00' seq:1283677, type:1 => 02FDF606FDAA070003D96FCB0969680816381BD799050DFE188462AD741783340E9EE74C06117DA9AA046C657844C5077A857BF93D87EEB2E575CC4E9901BBCF3547F8397576DEA1FD
+'0118CC2F47EC10CF8F155722B58FCCE34662A6BA70056FE4A86E548F524BBDAC18' seq:1283678, type:1 => 02FDF506FDA90700
+'011CED0A50C789AC310E25EF11F766736854E8E768F0BD19EF1834B994873F3A0F' seq:1279453, type:1 => 02FDFD03FD890400
+'0133874227904F21B94FAE4D83665A9D239995F0D2D9D247B1DA898ECCB4ADFBD3' seq:1277006, type:1 => 02FDF206FDA60700
+'0143A99A74BC7A9B096FF2D78392EFDF6D1ADE433458F4B1D0410B68BAD686024B' seq:1262811, type:1 => 02FDE806FD9C0700
+'01513DC3FEBF1A9E55947D033CA7366409390E5D30BFD085CAF4F37491F21E4688' seq:1277011, type:1 => 02FDF306FDA70700
