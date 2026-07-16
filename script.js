@@ -270,9 +270,6 @@ async function wal() {
   view.innerHTML = card("WAL Files", table(w));
 }
 
-let currentSst = null;
-let currentSstLimit = 100;
-
 async function showWal(name, limit = 500) {
   view.innerHTML = card(
     name,
@@ -367,20 +364,13 @@ async function showSst(name) {
   $("#showEntries").onclick = () => showSstEntries(name);
 }
 
-async function showSstEntries(name) {
-  currentSst = name;
-  currentSstLimit = 100;
-
-  await loadSstEntries();
-}
-
-async function loadSstEntries() {
+async function showSstEntries(name, limit = 100) {
   const data = await api(
-    `/api/sst/${encodeURIComponent(currentSst)}/entries?limit=${currentSstLimit}`,
+    `/api/sst/${encodeURIComponent(name)}/entries?limit=${limit}`,
   );
 
   view.innerHTML = card(
-    `${currentSst} entries`,
+    `${name} entries`,
     `
       <div>
         <span class="badge">
@@ -390,7 +380,7 @@ async function loadSstEntries() {
         ${
           data.truncated
             ? `<span class="badge">
-                 showing first ${currentSstLimit}
+                 showing first ${limit}
                </span>`
             : ""
         }
@@ -417,11 +407,7 @@ async function loadSstEntries() {
   const more = $("#moreSst");
 
   if (more) {
-    more.onclick = async () => {
-      currentSstLimit += 100;
-
-      await loadSstEntries();
-    };
+    more.onclick = () => showSstEntries(name, limit + 100);
   }
 }
 
