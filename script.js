@@ -462,7 +462,17 @@ async function showWal(name, limit = 500) {
 
       <br>
 
-      ${table(data.rows)}
+      ${table(
+        data.rows.map((row) => ({
+          sequence: row.sequence,
+          type: row.type,
+          columnFamily: row.columnFamily,
+          key: row.key,
+          value: row.value,
+          rawKey: row.keyRaw,
+          rawValue: row.valueRaw,
+        })),
+      )}
 
       ${
         data.truncated
