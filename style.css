@@ -84,6 +84,13 @@ aside button {
   text-align: left;
 }
 
+aside button small {
+  display: block;
+  color: #888;
+  font-size: 11px;
+  margin-top: 3px;
+}
+
 main {
   flex: 1;
   overflow: auto;

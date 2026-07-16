@@ -18,13 +18,40 @@
 
     <div id="app">
       <aside>
-        <button data-page="overview">Overview</button>
-        <button data-page="files">Files</button>
-        <button data-page="keys">Keys</button>
-        <button data-page="wal">WAL</button>
-        <button data-page="sst">SST</button>
-        <button data-page="manifest">Manifest</button>
-        <button data-page="lsm">LSM Tree</button>
+        <button data-page="overview">
+          Overview
+          <small>Database summary</small>
+        </button>
+
+        <button data-page="files">
+          Files
+          <small>Physical files on disk</small>
+        </button>
+
+        <button data-page="keys">
+          Keys
+          <small>Browse stored records</small>
+        </button>
+
+        <button data-page="wal">
+          WAL
+          <small>Write-ahead log (recent changes)</small>
+        </button>
+
+        <button data-page="sst">
+          SST
+          <small>Sorted string table files (stored data)</small>
+        </button>
+
+        <button data-page="manifest">
+          Manifest
+          <small>Database history and metadata</small>
+        </button>
+
+        <button data-page="lsm">
+          LSM Tree
+          <small>Levels and compaction layout</small>
+        </button>
 
         <hr />
 
