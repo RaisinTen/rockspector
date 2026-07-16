@@ -9,10 +9,20 @@ import {
   parseManifest,
 } from "./parser.js";
 
+function defaultDecoder(ctx, entries) {
+  const decodedKey = "0x" + entries.key.toString("hex");
+  const decodedValue = "0x" + entries.value.toString("hex");
+  return {
+    ...entries,
+    key: decodedKey,
+    value: decodedValue,
+  };
+}
+
 export class RocksDB {
-  constructor(dbPath, { decoder = null } = {}) {
+  constructor(dbPath, options = {}) {
     this.dbPath = dbPath;
-    this.decoder = decoder;
+    this.decoder = options.decoder ?? defaultDecoder;
     this.context = {
       dbPath,
       files: () => this.files(),
