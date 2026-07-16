@@ -321,7 +321,58 @@ async function loadKeys() {
 async function wal() {
   const w = await api("/api/wal");
 
-  view.innerHTML = card("WAL Files", table(w));
+  view.innerHTML =
+    card(
+      "Write-Ahead Log (WAL)",
+      `
+      <p>
+        WAL is the first durable storage layer in RocksDB.
+        Every write is appended here before RocksDB flushes data into SST files.
+      </p>
+
+      <div class="grid">
+
+        <div class="stat">
+          <div class="stat-label">
+            Purpose
+          </div>
+          <div class="stat-value">
+            Crash recovery
+          </div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-label">
+            Contains
+          </div>
+          <div class="stat-value">
+            Write operations
+          </div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-label">
+            Lifecycle
+          </div>
+          <div class="stat-value">
+            Temporary
+          </div>
+        </div>
+
+      </div>
+      `,
+    ) +
+    card(
+      "WAL Files",
+      `
+      <p>
+        Each file contains a sequence of database mutations.
+        Open a file to inspect individual PUT, DELETE, and MERGE operations.
+      </p>
+
+      ${table(w)}
+      `,
+    );
 }
 
 async function showWal(name, limit = 500) {
