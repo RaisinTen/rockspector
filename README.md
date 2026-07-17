@@ -2,6 +2,8 @@
 
 A lightweight inspector for RocksDB databases.
 
+![Demo](./demo.png)
+
 Rockspector provides:
 
 - Interactive web UI
