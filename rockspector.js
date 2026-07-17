@@ -43,10 +43,14 @@ function json(res, data) {
 }
 
 function file(res, name, type) {
+  // Resolve relative to this module, not process.cwd()
+  const data = fs.readFileSync(new URL(name, import.meta.url));
+
   res.writeHead(200, {
     "content-type": type,
   });
-  res.end(fs.readFileSync(name));
+
+  res.end(data);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -69,9 +73,13 @@ const server = http.createServer(async (req, res) => {
       return json(res, await db.columnFamilies());
     }
 
-    if (u.pathname === "/api/summary") return json(res, await db.summary());
+    if (u.pathname === "/api/summary") {
+      return json(res, await db.summary());
+    }
 
-    if (u.pathname === "/api/files") return json(res, db.files());
+    if (u.pathname === "/api/files") {
+      return json(res, db.files());
+    }
 
     if (u.pathname === "/api/keys") {
       return json(
@@ -83,7 +91,9 @@ const server = http.createServer(async (req, res) => {
       );
     }
 
-    if (u.pathname === "/api/wal") return json(res, db.walFiles());
+    if (u.pathname === "/api/wal") {
+      return json(res, db.walFiles());
+    }
 
     if (u.pathname.startsWith("/api/wal/")) {
       return json(
@@ -96,8 +106,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (u.pathname === "/api/manifest") {
-      const manifestData = await db.manifest();
-      return json(res, manifestData);
+      return json(res, await db.manifest());
     }
 
     if (u.pathname.startsWith("/api/sst/") && u.pathname.endsWith("/entries")) {
@@ -111,7 +120,9 @@ const server = http.createServer(async (req, res) => {
       );
     }
 
-    if (u.pathname === "/api/sst") return json(res, db.sstFiles());
+    if (u.pathname === "/api/sst") {
+      return json(res, db.sstFiles());
+    }
 
     if (u.pathname.startsWith("/api/sst/")) {
       return json(
@@ -123,15 +134,17 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404);
     res.end();
   } catch (e) {
-    res.writeHead(500, {
-      "content-type": "text/plain",
-    });
+    if (!res.headersSent) {
+      res.writeHead(500, {
+        "content-type": "text/plain",
+      });
+    }
+
     res.end(e.stack);
   }
 });
 
 server.listen(PORT, () => {
   const port = server.address().port;
-
   console.log(`Rockspector: http://localhost:${port}`);
 });
