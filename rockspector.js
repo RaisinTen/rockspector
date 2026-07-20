@@ -2,6 +2,7 @@
 
 import http from "node:http";
 import fs from "node:fs";
+import { pathToFileURL } from "node:url";
 import { RocksDB } from "./rocksdb.js";
 
 const args = process.argv.slice(2);
@@ -30,7 +31,7 @@ const PORT = process.env.PORT || 0;
 
 let decoder = null;
 if (decoderPath) {
-  const mod = await import(decoderPath);
+  const mod = await import(pathToFileURL(decoderPath).href);
   decoder = mod.default ?? mod.decoder ?? mod;
 }
 const db = new RocksDB(DB, { decoder });
