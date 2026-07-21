@@ -4,6 +4,8 @@ A lightweight inspector for RocksDB databases.
 
 ![Demo](./demo.png)
 
+Check out the demo [displaying raw data](./demo.mov) and [plugging in a decoder](./demo-decoder.mov).
+
 Rockspector provides:
 
 - Interactive web UI
