@@ -4,7 +4,7 @@ A lightweight inspector for RocksDB databases.
 
 ![Demo](./demo.png)
 
-Check out the demo [displaying raw data](./demo.mov) and [plugging in a decoder](./demo-decoder.mov).
+Check out the demo [displaying raw data](./demo.mov) and [plugging in a decoder](./demo-decoder.mov) ([decoder](https://gist.github.com/RaisinTen/9a07d8a2e7c8f75c3cb712af78161147)).
 
 Rockspector provides:
 
